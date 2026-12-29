@@ -573,23 +573,75 @@
       ctx.lineWidth = 3; ctx.strokeStyle = '#c084fc'; ctx.stroke();
     }
 
-    // Mine Engineer Player
+    // Mine Engineer Player (detailed side-scrolling sprite)
     if (player) {
       ctx.save();
       ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+      if (player.facing < 0) ctx.scale(-1, 1);
       if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) ctx.globalAlpha = 0.5;
-      // Body & high-vis vest
+
+      // Directional headlamp light cone
+      const beam = ctx.createRadialGradient(10, -18, 2, 10, -18, 120);
+      beam.addColorStop(0, 'rgba(255, 245, 180, 0.35)');
+      beam.addColorStop(1, 'rgba(255, 245, 180, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(10, -18);
+      ctx.arc(10, -18, 120, -0.35, 0.35);
+      ctx.closePath();
+      ctx.fill();
+
+      // Backpack oxygen canister
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-16, -6, 8, 18);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-15, -4, 6, 4);
+
+      // Boots & dark work pants (animated stride)
+      const stride = player.onGround && Math.abs(player.vx) > 20 ? Math.sin(elapsed * 16) * 5 : 0;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-8 + stride, 12, 7, 10);
+      ctx.fillRect(1 - stride, 12, 7, 10);
+      ctx.fillStyle = '#78350f'; // work boots
+      ctx.fillRect(-9 + stride, 20, 9, 5);
+      ctx.fillRect(0 - stride, 20, 9, 5);
+
+      // High-vis orange safety vest & coveralls
       ctx.fillStyle = '#ea580c';
-      ctx.fillRect(-13, -6, 26, 28);
+      ctx.fillRect(-10, -7, 20, 20);
+      // Reflective stripes
       ctx.fillStyle = '#fef08a';
-      ctx.fillRect(-13, 4, 26, 5);
-      // Hard hat
+      ctx.fillRect(-10, 2, 20, 3);
+      ctx.fillRect(-4, -7, 3, 20);
+      // Tool belt
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-11, 10, 22, 3);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-2, 10, 5, 3);
+
+      // Head / face
+      ctx.fillStyle = '#f5cba7';
+      ctx.beginPath();
+      ctx.arc(0, -13, 9, 0, Math.PI * 2);
+      ctx.fill();
+      // Eye
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(4, -15, 2.5, 2.5);
+
+      // Yellow industrial hard hat
       ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(0, -14, 14, Math.PI, 0); ctx.fill();
-      ctx.fillRect(-16, -15, 32, 4);
-      // Headlamp
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(player.facing > 0 ? 6 : -12, -22, 6, 5);
+      ctx.beginPath();
+      ctx.arc(0, -16, 12, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-13, -17, 28, 4);
+      // Headlamp housing & glowing bulb
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(8, -22, 5, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#fde047'; ctx.shadowBlur = 10;
+      ctx.fillRect(12, -21, 3, 4);
+      ctx.shadowBlur = 0;
+
       ctx.restore();
     }
 
