@@ -77,6 +77,10 @@
     key() { this.tone(660, 0.12, 'sine', 0.09, 990); }
     valve() { this.tone(420, 0.16, 'triangle', 0.09, 680); }
     hurt() { this.tone(160, 0.22, 'sawtooth', 0.07, 70); }
+    bounce() { this.tone(190, 0.22, 'sine', 0.1, 720); }
+    powerup() { this.tone(520, 0.1, 'triangle', 0.09); setTimeout(() => this.tone(780, 0.18, 'triangle', 0.09), 70); }
+    step() { this.tone(110 + Math.random() * 40, 0.04, 'triangle', 0.025, 70); }
+    drip() { this.tone(1200 + Math.random() * 400, 0.07, 'sine', 0.02, 700); }
     clear() { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.2, 'triangle', 0.08), i * 85)); }
   }
   const sfx = new SoundFX();
@@ -104,6 +108,14 @@
       ],
       barriers: [],
       hazards: [],
+      springs: [
+        { x: 185, y: 618 },
+        { x: 760, y: 618 }
+      ],
+      powerups: [
+        { x: 260, y: 470, type: 'shield' },
+        { x: 560, y: 375, type: 'speed' }
+      ],
       exit: { x: 1170, y: 575 }
     },
     {
@@ -135,6 +147,14 @@
       ],
       hazards: [
         { x: 520, y: 590, r: 20, vx: 150, minX: 220, maxX: 980 }
+      ],
+      springs: [
+        { x: 130, y: 618 },
+        { x: 660, y: 618 }
+      ],
+      powerups: [
+        { x: 470, y: 385, type: 'medkit' },
+        { x: 300, y: 235, type: 'shield' }
       ],
       exit: { x: 1180, y: 575 }
     },
@@ -173,6 +193,16 @@
         { x: 420, y: 590, r: 20, vx: 185, minX: 160, maxX: 1020 },
         { x: 640, y: 160, r: 18, vx: -155, minX: 220, maxX: 1000 }
       ],
+      springs: [
+        { x: 115, y: 618 },
+        { x: 530, y: 618 },
+        { x: 890, y: 618 }
+      ],
+      powerups: [
+        { x: 200, y: 480, type: 'speed' },
+        { x: 290, y: 205, type: 'medkit' },
+        { x: 960, y: 210, type: 'shield' }
+      ],
       exit: { x: 1185, y: 575 }
     }
   ];
@@ -196,8 +226,14 @@
   let valves = [];
   let barriers = [];
   let hazards = [];
+  let springs = [];
+  let powerups = [];
   let particles = [];
   let soilFall = [];
+  let stepTimer = 0;
+  let dripTimer = 2.0;
+  let hasShield = false;
+  let speedTimer = 0;
   let input = new Set();
 
   // Ambient falling soil & mine dust particles
@@ -276,6 +312,10 @@
     valves = lv.valves.map(v => ({ ...v, open: false }));
     barriers = lv.barriers.map(b => ({ ...b }));
     hazards = lv.hazards.map(h => ({ ...h }));
+    springs = (lv.springs || []).map(s => ({ ...s, compress: 0 }));
+    powerups = (lv.powerups || []).map(p => ({ ...p, taken: false }));
+    hasShield = false;
+    speedTimer = 0;
     player = { x: lv.spawn.x, y: lv.spawn.y, w: 32, h: 48, vx: 0, vy: 0, onGround: false, facing: 1, invuln: 0 };
     updateHUD();
   }
@@ -311,6 +351,13 @@
 
   function hurtPlayer(amt) {
     if (player.invuln > 0) return;
+    if (hasShield) {
+      hasShield = false;
+      player.invuln = 1.0;
+      sfx.bounce();
+      burst(player.x + player.w / 2, player.y + player.h / 2, 14, '#38bdf8');
+      return;
+    }
     hp = Math.max(0, hp - amt);
     player.invuln = 1.0;
     sfx.hurt();
@@ -399,12 +446,21 @@
       phaseTimer = lv.phaseDuration;
     }
 
-    // Horizontal movement
+    // Horizontal movement (with optional Speed Boots boost)
+    if (speedTimer > 0) speedTimer = Math.max(0, speedTimer - dt);
     let move = 0;
     if (input.has('KeyA') || input.has('ArrowLeft')) move -= 1;
     if (input.has('KeyD') || input.has('ArrowRight')) move += 1;
-    player.vx = move * 320;
+    player.vx = move * (speedTimer > 0 ? 440 : 320);
     if (move !== 0) player.facing = move;
+
+    // Footstep sound & ambient water drip
+    if (player.onGround && move !== 0) {
+      stepTimer -= dt;
+      if (stepTimer <= 0) { sfx.step(); stepTimer = 0.24; }
+    }
+    dripTimer -= dt;
+    if (dripTimer <= 0) { sfx.drip(); dripTimer = 2.6 + Math.random() * 2.5; }
 
     // Physics
     player.x += player.vx * dt;
@@ -428,6 +484,39 @@
     // Collect cobalt keys
     const cx = player.x + player.w / 2;
     const cy = player.y + player.h / 2;
+
+    // Spring Steam Vent Bounce Pads
+    for (const sp of springs) {
+      if (sp.compress > 0) sp.compress = Math.max(0, sp.compress - dt * 5);
+      if (player.vy >= 0 && Math.abs(cx - sp.x) <= 32 && Math.abs((player.y + player.h) - sp.y) <= 18) {
+        player.vy = -960;
+        player.onGround = false;
+        sp.compress = 1;
+        sfx.bounce();
+        burst(sp.x, sp.y - 6, 14, '#e0f2fe');
+      }
+    }
+
+    // Power-Ups (Shield, Speed Boots, Medkit)
+    for (const pu of powerups) {
+      if (pu.taken) continue;
+      if (Math.hypot(cx - pu.x, cy - pu.y) <= 34) {
+        pu.taken = true;
+        sfx.powerup();
+        if (pu.type === 'shield') {
+          hasShield = true;
+          burst(pu.x, pu.y, 14, '#38bdf8');
+        } else if (pu.type === 'speed') {
+          speedTimer = 8.0;
+          burst(pu.x, pu.y, 14, '#facc15');
+        } else if (pu.type === 'medkit') {
+          hp = Math.min(100, hp + 40);
+          burst(pu.x, pu.y, 14, '#22d3a6');
+        }
+        score += 150;
+      }
+    }
+
     for (const k of cobaltKeys) {
       if (!k.taken && Math.hypot(cx - k.x, cy - k.y) <= 34) {
         k.taken = true;
@@ -565,6 +654,33 @@
     }
     ctx.globalAlpha = 1;
 
+    // Spring Steam Vent Bounce Pads
+    for (const sp of springs) {
+      const h = 16 - sp.compress * 6;
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sp.x - 26, sp.y, 52, 12);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(sp.x - 22, sp.y - h, 44, h);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲', sp.x, sp.y - h + 11);
+    }
+
+    // Power-Ups
+    for (const pu of powerups) {
+      if (pu.taken) continue;
+      const bob = Math.sin(elapsed * 4.5 + pu.x) * 4;
+      ctx.save(); ctx.translate(pu.x, pu.y + bob);
+      const col = pu.type === 'shield' ? '#38bdf8' : (pu.type === 'speed' ? '#facc15' : '#22d3a6');
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke();
+      ctx.fillStyle = col; ctx.font = 'bold 13px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pu.type === 'shield' ? '🛡' : (pu.type === 'speed' ? '⚡' : '+'), 0, 1);
+      ctx.restore();
+    }
+
     // Exit Airlock
     const ex = LEVELS[levelIdx].exit;
     ctx.fillStyle = exitOpen ? '#0f766e' : '#334155';
@@ -693,6 +809,13 @@
       ctx.shadowColor = '#fde047'; ctx.shadowBlur = 10;
       ctx.fillRect(12, -21, 3, 4);
       ctx.shadowBlur = 0;
+
+      // Active Shield bubble
+      if (hasShield) {
+        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.lineWidth = 2.5; ctx.stroke();
+      }
 
       ctx.restore();
     }
