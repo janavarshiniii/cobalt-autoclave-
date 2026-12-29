@@ -28,6 +28,14 @@
           </div>
           <span id="hpVal" class="value small">100</span>
         </div>
+        <div class="hud-badge lives-badge" title="Lives Remaining">
+          <span class="label">LIVES</span>
+          <div id="livesContainer" class="lives-row">
+            <button type="button" class="life-btn active" aria-label="Life 1">♥</button>
+            <button type="button" class="life-btn active" aria-label="Life 2">♥</button>
+            <button type="button" class="life-btn active" aria-label="Life 3">♥</button>
+          </div>
+        </div>
       </div>
 
       <div class="hud-group hud-center">
@@ -49,6 +57,8 @@
           <span class="label">TIME</span>
           <span id="timeVal" class="value">00:00</span>
         </div>
+        <button id="homeBtn" class="icon-btn" title="Home">🏠</button>
+        <button id="howToBtn" class="icon-btn" title="How to Play">?</button>
         <button id="muteBtn" class="icon-btn" title="Toggle Sound">🔊</button>
       </div>
     </div>
@@ -77,7 +87,26 @@
           <div class="legend-item"><span class="swatch cyan"></span> Cyan Barrier</div>
           <div class="legend-item"><span class="swatch mag"></span> Pre-Tremor</div>
         </div>
-        <button id="startBtn" class="primary-btn">DESCEND INTO MINE</button>
+        <div class="btn-row">
+          <button id="startBtn" class="primary-btn">DESCEND INTO MINE</button>
+          <button id="titleHowToBtn" class="secondary-btn">HOW TO PLAY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How To Play Overlay -->
+    <div id="howToOverlay" class="overlay hidden">
+      <div class="panel">
+        <div class="eyebrow">FIELD MANUAL // CONTROLS</div>
+        <h2>HOW TO PLAY</h2>
+        <p class="subtitle" style="text-align:left;">
+          <strong>1. Move:</strong> Use <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to navigate the cobalt mine.<br /><br />
+          <strong>2. Cycle Valves:</strong> Stand near an autoclave and press <kbd>E</kbd> / <kbd>Space</kbd> (or click it) to switch between <strong>RISE</strong> and <strong>VENT</strong>. Keep pressure inside the green <strong>safe band</strong> to sterilize its sealed tray.<br /><br />
+          <strong>3. Vent Burst:</strong> Press <kbd>Q</kbd> to rapidly drop pressure on nearby autoclaves.<br /><br />
+          <strong>4. Barriers &amp; Tremors:</strong> Avoid active <strong>Red</strong>, <strong>Amber</strong>, and <strong>Cyan</strong> barriers, moving <strong>MAG</strong> ore obstacles, and purple <strong>magnetic pre-tremor</strong> rings.<br /><br />
+          <strong>5. Lives &amp; Progression:</strong> You have <strong>3 Lives</strong>. Sterilize all trays to open the green <strong>AIRLOCK</strong> and advance through all 5 sectors.
+        </p>
+        <button id="closeHowToBtn" class="primary-btn">GOT IT</button>
       </div>
     </div>
 

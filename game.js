@@ -12,6 +12,12 @@
   const startBtn = document.getElementById('startBtn');
   const nextBtn = document.getElementById('nextBtn');
   const muteBtn = document.getElementById('muteBtn');
+  const homeBtn = document.getElementById('homeBtn');
+  const howToBtn = document.getElementById('howToBtn');
+  const titleHowToBtn = document.getElementById('titleHowToBtn');
+  const closeHowToBtn = document.getElementById('closeHowToBtn');
+  const howToOverlay = document.getElementById('howToOverlay');
+  const livesContainer = document.getElementById('livesContainer');
 
   const sectorVal = document.getElementById('sectorVal');
   const traysVal = document.getElementById('traysVal');
@@ -284,6 +290,7 @@
   let ventCooldown = 0;
   let sectorTimeLeft = 0;
   let nextSeq = 1;
+  let lives = 3;
 
   const keys = new Set();
 
@@ -322,6 +329,7 @@
     sfx.unlock();
     score = 0;
     elapsedTime = 0;
+    lives = 3;
     loadSector(0);
     setOverlay('playing');
   });
@@ -334,9 +342,26 @@
     } else {
       score = 0;
       elapsedTime = 0;
+      lives = 3;
       loadSector(0);
       setOverlay('playing');
     }
+  });
+
+  homeBtn.addEventListener('click', () => {
+    sfx.unlock();
+    howToOverlay.classList.add('hidden');
+    setOverlay('title');
+  });
+
+  const openHowTo = () => {
+    sfx.unlock();
+    howToOverlay.classList.remove('hidden');
+  };
+  howToBtn.addEventListener('click', openHowTo);
+  titleHowToBtn.addEventListener('click', openHowTo);
+  closeHowToBtn.addEventListener('click', () => {
+    howToOverlay.classList.add('hidden');
   });
 
   muteBtn.addEventListener('click', () => {
@@ -526,7 +551,17 @@
     sfx.hurt();
     spawnSteam(player.x, player.y, 14, '#ff4757');
     if (player.hp <= 0) {
-      endGame('gameover');
+      if (lives > 1) {
+        lives--;
+        player.hp = player.maxHp;
+        player.invuln = 1.6;
+        spawnSteam(player.x, player.y, 24, '#38bdf8');
+        updateHUD();
+      } else {
+        lives = 0;
+        updateHUD();
+        endGame('gameover');
+      }
     }
   }
 
@@ -816,6 +851,10 @@
     traysVal.textContent = `${done} / ${autoclaves.length}`;
     hpVal.textContent = Math.round(player ? player.hp : 100);
     hpBar.style.width = `${player ? Math.max(0, player.hp) : 100}%`;
+    if (livesContainer) {
+      const btns = livesContainer.querySelectorAll('.life-btn');
+      btns.forEach((b, i) => b.classList.toggle('active', i < lives));
+    }
     scoreVal.textContent = Math.floor(score);
     timeVal.textContent = bp.timeLimit ? formatTime(sectorTimeLeft) : formatTime(elapsedTime);
     timeVal.style.color = (bp.timeLimit && sectorTimeLeft <= 20) ? '#ff4757' : '#ffffff';

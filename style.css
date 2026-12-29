@@ -364,3 +364,49 @@ h2 {
 .primary-btn:active {
   transform: translateY(1px);
 }
+
+.btn-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.secondary-btn {
+  background: rgba(15, 29, 48, 0.9);
+  color: #dbeafe;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 10px;
+  padding: 13px 22px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(30, 58, 95, 0.95);
+  border-color: var(--cyan);
+}
+
+.lives-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.life-btn {
+  background: none;
+  border: none;
+  font-size: 17px;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.3);
+  cursor: default;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.life-btn.active {
+  color: #ff4757;
+  text-shadow: 0 0 10px rgba(255, 71, 87, 0.65);
+}
