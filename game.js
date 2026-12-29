@@ -138,6 +138,10 @@
         { x: 810, y: 360, safeMin: 40, safeMax: 76, riseRate: 9.0, progressRate: 22 }
       ],
       barriers: [],
+      rocks: [
+        { x: 640, y: 230, r: 30 },
+        { x: 640, y: 490, r: 30 }
+      ],
       exit: { x: 1140, y: 360 }
     },
     {
@@ -162,7 +166,12 @@
         { x: 990, y: 120, w: 18,  h: 210, color: 'red' },
         { x: 990, y: 410, w: 18,  h: 190, color: 'amber' }
       ],
-      exit: { x: 1160, y: 360 }
+      exit: { x: 1160, y: 360 },
+      rocks: [
+        { x: 350, y: 360, r: 26 },
+        { x: 640, y: 360, r: 28 },
+        { x: 930, y: 360, r: 26 }
+      ]
     },
     {
       name: 'PRESSURE OVERLOAD',
@@ -286,6 +295,7 @@
   let player = null;
   let autoclaves = [];
   let barriers = [];
+  let rocks = [];
   let tremors = [];
   let oreObstacles = [];
   let particles = [];
@@ -468,6 +478,7 @@
 
     nextSeq = 1;
     barriers = bp.barriers.map((b) => ({ ...b }));
+    rocks = (bp.rocks || []).map((r) => ({ ...r }));
     oreObstacles = (bp.oreObstacles || []).map((o) => ({ ...o }));
     sectorTimeLeft = bp.timeLimit || 0;
     updateHUD();
@@ -706,6 +717,19 @@
     player.x = Math.max(pad + player.r, Math.min(WORLD_W - pad - player.r, player.x));
     player.y = Math.max(pad + player.r, Math.min(WORLD_H - pad - player.r, player.y));
 
+    // Rockfall Boulder Obstacles collision
+    for (const rk of rocks) {
+      const dx = player.x - rk.x;
+      const dy = player.y - rk.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = player.r + rk.r;
+      if (dist < minDist && dist > 0.001) {
+        const push = minDist - dist;
+        player.x += (dx / dist) * push;
+        player.y += (dy / dist) * push;
+      }
+    }
+
     // Active Barriers Collision
     for (const b of barriers) {
       if (b.color === activePhase && circleRectCollide(player.x, player.y, player.r, b)) {
@@ -913,6 +937,7 @@
     drawLevel1Banner();
     drawExitAirlock();
     drawTremors();
+    drawRocks();
     drawOreObstacles();
     drawBarriers();
     drawAutoclaves();
@@ -1107,6 +1132,25 @@
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function drawRocks() {
+    for (const rk of rocks) {
+      ctx.save();
+      ctx.translate(rk.x, rk.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, rk.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b332c';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#6b5b4b';
+      ctx.stroke();
+      ctx.fillStyle = '#9c8670';
+      ctx.beginPath();
+      ctx.arc(-rk.r * 0.25, -rk.r * 0.25, rk.r * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawOreObstacles() {

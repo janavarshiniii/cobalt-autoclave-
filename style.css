@@ -1,11 +1,11 @@
 :root {
-  --bg-deep: #070d16;
-  --panel-bg: rgba(10, 18, 30, 0.9);
-  --border: rgba(88, 166, 255, 0.25);
-  --cobalt: #3b82f6;
-  --cobalt-glow: rgba(59, 130, 246, 0.45);
-  --text: #e2ecf8;
-  --muted: #8ea5c4;
+  --bg-deep: #120e0b;
+  --panel-bg: rgba(24, 18, 14, 0.94);
+  --border: rgba(217, 119, 6, 0.4);
+  --cobalt: #d97706;
+  --cobalt-glow: rgba(217, 119, 6, 0.45);
+  --text: #f5efe6;
+  --muted: #bfa992;
   --red: #ff4757;
   --amber: #ffb020;
   --cyan: #00e5ff;
