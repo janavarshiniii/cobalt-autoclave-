@@ -128,12 +128,7 @@
         { x: 470, y: 360, safeMin: 38, safeMax: 74, riseRate: 8.2, progressRate: 22 },
         { x: 810, y: 360, safeMin: 40, safeMax: 76, riseRate: 9.0, progressRate: 22 }
       ],
-      barriers: [
-        { x: 632, y: 120, w: 18, h: 170, color: 'red' },
-        { x: 632, y: 430, w: 18, h: 170, color: 'cyan' },
-        { x: 350, y: 200, w: 180, h: 18, color: 'amber' },
-        { x: 750, y: 502, w: 180, h: 18, color: 'red' }
-      ],
+      barriers: [],
       exit: { x: 1140, y: 360 }
     },
     {
@@ -685,9 +680,15 @@
 
     const pKey = PHASES[phaseIdx];
     const meta = PHASE_META[pKey];
-    phaseBadge.className = `phase-badge ${meta.cls}`;
-    phaseLabel.textContent = meta.label;
-    phaseProgress.style.width = `${Math.max(0, (phaseTimer / bp.phaseDuration) * 100)}%`;
+    if (barriers.length === 0) {
+      phaseBadge.className = 'phase-badge phase-cyan';
+      phaseLabel.textContent = 'SAFE MODE';
+      phaseProgress.style.width = '100%';
+    } else {
+      phaseBadge.className = `phase-badge ${meta.cls}`;
+      phaseLabel.textContent = meta.label;
+      phaseProgress.style.width = `${Math.max(0, (phaseTimer / bp.phaseDuration) * 100)}%`;
+    }
   }
 
   function formatTime(sec) {
@@ -780,7 +781,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(148, 197, 255, 0.72)';
     ctx.font = 'bold 12px Segoe UI, sans-serif';
-    ctx.fillText('LEVEL 1  //  TWO-NODE AUTOCLAVE  •  NO MAGNETIC TREMORS', WORLD_W / 2, 74);
+    ctx.fillText('LEVEL 1  //  TWO-NODE AUTOCLAVE  •  NO BARRIERS OR TREMORS', WORLD_W / 2, 74);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
     ctx.font = '12px Segoe UI, sans-serif';
     ctx.fillText('Approach each node and press [E] / [Space] to cycle steam valves inside the green safe pressure band', WORLD_W / 2, WORLD_H - 64);
