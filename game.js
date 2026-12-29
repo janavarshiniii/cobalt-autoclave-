@@ -191,7 +191,7 @@
       tremorsEnabled: true,
       tremorInterval: 2.3,
       tremorRadius: 118,
-      timeLimit: 115,
+      timeLimit: 100,
       fluctuationAmp: 10,
       playerStart: { x: 100, y: 360 },
       autoclaves: [
@@ -754,6 +754,7 @@
     hpBar.style.width = `${player ? Math.max(0, player.hp) : 100}%`;
     scoreVal.textContent = Math.floor(score);
     timeVal.textContent = bp.timeLimit ? formatTime(sectorTimeLeft) : formatTime(elapsedTime);
+    timeVal.style.color = (bp.timeLimit && sectorTimeLeft <= 20) ? '#ff4757' : '#ffffff';
 
     const pKey = PHASES[phaseIdx];
     const meta = PHASE_META[pKey];
@@ -907,7 +908,7 @@
     } else if (sectorIdx === 3) {
       ctx.fillStyle = 'rgba(255, 196, 87, 0.88)';
       ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillText('LEVEL 4: THE BARRIER MAZE  //  FIVE-NODE PIPELINE  •  CYCLING MAZE  •  FREQUENT TREMORS', WORLD_W / 2, 74);
+      ctx.fillText('LEVEL 4: THE BARRIER MAZE  //  FIND SAFE ROUTES  •  TIMED STERILIZATION  •  AVOID HAZARDS', WORLD_W / 2, 74);
 
       // Interconnecting steam pipelines linking all 5 autoclave nodes
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
