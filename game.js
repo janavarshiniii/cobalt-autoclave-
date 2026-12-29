@@ -8,6 +8,7 @@
   const controlsHint = document.getElementById('controlsHint');
   const titleOverlay = document.getElementById('titleOverlay');
   const titleNextBtn = document.getElementById('titleNextBtn');
+  const unlockGameBtn = document.getElementById('unlockGameBtn');
   const menuOverlay = document.getElementById('menuOverlay');
   const endOverlay = document.getElementById('endOverlay');
   const startBtn = document.getElementById('startBtn');
@@ -221,6 +222,10 @@
   window.addEventListener('keyup', (e) => input.delete(e.code));
 
   titleNextBtn.addEventListener('click', () => { sfx.unlock(); setOverlay('menu'); });
+  unlockGameBtn.addEventListener('click', () => {
+    sfx.unlock(); score = 0; elapsed = 0; lives = 3;
+    loadLevel(0); setOverlay('playing');
+  });
   menuHomeBtn.addEventListener('click', () => { sfx.unlock(); setOverlay('title'); });
   homeBtn.addEventListener('click', () => { sfx.unlock(); howToOverlay.classList.add('hidden'); setOverlay('title'); });
 
