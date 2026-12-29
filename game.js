@@ -119,27 +119,27 @@
   const SECTORS = [
     {
       name: 'UPPER VEIN',
-      phaseDuration: 5.5,
-      tremorInterval: 4.8,
+      phaseDuration: 6.5,
+      tremorsEnabled: false,
+      tremorInterval: 0,
       tremorRadius: 96,
-      playerStart: { x: 140, y: 360 },
+      playerStart: { x: 220, y: 360 },
       autoclaves: [
-        { x: 380, y: 210, safeMin: 40, safeMax: 72, riseRate: 9.0,  progressRate: 18 },
-        { x: 660, y: 500, safeMin: 44, safeMax: 76, riseRate: 10.5, progressRate: 18 },
-        { x: 960, y: 240, safeMin: 38, safeMax: 70, riseRate: 9.8,  progressRate: 18 }
+        { x: 470, y: 360, safeMin: 38, safeMax: 74, riseRate: 8.2, progressRate: 22 },
+        { x: 810, y: 360, safeMin: 40, safeMax: 76, riseRate: 9.0, progressRate: 22 }
       ],
       barriers: [
-        { x: 260, y: 120, w: 18, h: 200, color: 'red' },
-        { x: 520, y: 340, w: 18, h: 260, color: 'amber' },
-        { x: 800, y: 120, w: 18, h: 260, color: 'cyan' },
-        { x: 500, y: 200, w: 240, h: 18, color: 'red' },
-        { x: 760, y: 440, w: 220, h: 18, color: 'amber' }
+        { x: 632, y: 120, w: 18, h: 170, color: 'red' },
+        { x: 632, y: 430, w: 18, h: 170, color: 'cyan' },
+        { x: 350, y: 200, w: 180, h: 18, color: 'amber' },
+        { x: 750, y: 502, w: 180, h: 18, color: 'red' }
       ],
-      exit: { x: 1180, y: 360 }
+      exit: { x: 1140, y: 360 }
     },
     {
       name: 'MAGNETIC FAULT',
       phaseDuration: 4.7,
+      tremorsEnabled: true,
       tremorInterval: 3.7,
       tremorRadius: 108,
       playerStart: { x: 120, y: 600 },
@@ -163,6 +163,7 @@
     {
       name: 'DEEP-CRUST CORE',
       phaseDuration: 4.0,
+      tremorsEnabled: true,
       tremorInterval: 2.9,
       tremorRadius: 116,
       playerStart: { x: 120, y: 360 },
@@ -631,28 +632,30 @@
       }
     }
 
-    // Magnetic Pre-Tremors
-    tremorTimer -= dt;
-    if (tremorTimer <= 0) {
-      spawnTremor();
-      tremorTimer = bp.tremorInterval * (0.85 + Math.random() * 0.35);
-    }
-    for (let i = tremors.length - 1; i >= 0; i--) {
-      const t = tremors[i];
-      if (!t.triggered) {
-        t.warn -= dt;
-        if (t.warn <= 0) {
-          t.triggered = true;
-          sfx.tremorHit();
-          shake(0.32, 9);
-          spawnSteam(t.x, t.y, 18, '#b366ff');
-          if (Math.hypot(player.x - t.x, player.y - t.y) <= t.r + player.r * 0.4) {
-            damagePlayer(18);
+    // Magnetic Pre-Tremors (disabled in Level 1)
+    if (bp.tremorsEnabled) {
+      tremorTimer -= dt;
+      if (tremorTimer <= 0) {
+        spawnTremor();
+        tremorTimer = bp.tremorInterval * (0.85 + Math.random() * 0.35);
+      }
+      for (let i = tremors.length - 1; i >= 0; i--) {
+        const t = tremors[i];
+        if (!t.triggered) {
+          t.warn -= dt;
+          if (t.warn <= 0) {
+            t.triggered = true;
+            sfx.tremorHit();
+            shake(0.32, 9);
+            spawnSteam(t.x, t.y, 18, '#b366ff');
+            if (Math.hypot(player.x - t.x, player.y - t.y) <= t.r + player.r * 0.4) {
+              damagePlayer(18);
+            }
           }
+        } else {
+          t.flash -= dt;
+          if (t.flash <= 0) tremors.splice(i, 1);
         }
-      } else {
-        t.flash -= dt;
-        if (t.flash <= 0) tremors.splice(i, 1);
       }
     }
 
@@ -711,6 +714,7 @@
 
     drawMineFloor();
     drawBulkheadWalls();
+    drawLevel1Banner();
     drawExitAirlock();
     drawTremors();
     drawBarriers();
@@ -768,6 +772,27 @@
       ctx.beginPath(); ctx.arc(x, 20, 3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x, WORLD_H - 20, 3, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  function drawLevel1Banner() {
+    if (sectorIdx !== 0) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(148, 197, 255, 0.72)';
+    ctx.font = 'bold 12px Segoe UI, sans-serif';
+    ctx.fillText('LEVEL 1  //  TWO-NODE AUTOCLAVE  •  NO MAGNETIC TREMORS', WORLD_W / 2, 74);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+    ctx.font = '12px Segoe UI, sans-serif';
+    ctx.fillText('Approach each node and press [E] / [Space] to cycle steam valves inside the green safe pressure band', WORLD_W / 2, WORLD_H - 64);
+
+    // Connecting steam conduit between the two autoclave nodes
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(470, 360);
+    ctx.lineTo(810, 360);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawExitAirlock() {
