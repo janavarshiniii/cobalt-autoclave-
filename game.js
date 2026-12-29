@@ -184,6 +184,41 @@
         { x: 635, y: 520, r: 22, vx: 120, vy: 0, minX: 220, maxX: 1020 }
       ],
       exit: { x: 1170, y: 360 }
+    },
+    {
+      name: 'THE BARRIER MAZE',
+      phaseDuration: 3.3,
+      tremorsEnabled: true,
+      tremorInterval: 2.3,
+      tremorRadius: 118,
+      timeLimit: 115,
+      fluctuationAmp: 10,
+      playerStart: { x: 100, y: 360 },
+      autoclaves: [
+        { x: 260, y: 185, safeMin: 40, safeMax: 68, riseRate: 13.8, progressRate: 16 },
+        { x: 260, y: 535, safeMin: 42, safeMax: 70, riseRate: 14.0, progressRate: 16 },
+        { x: 640, y: 360, safeMin: 44, safeMax: 70, riseRate: 14.6, progressRate: 16 },
+        { x: 1000, y: 185, safeMin: 38, safeMax: 66, riseRate: 14.2, progressRate: 16 },
+        { x: 1000, y: 535, safeMin: 42, safeMax: 70, riseRate: 14.4, progressRate: 16 }
+      ],
+      barriers: [
+        { x: 180, y: 350, w: 170, h: 18,  color: 'red' },
+        { x: 390, y: 90,  w: 18,  h: 220, color: 'cyan' },
+        { x: 390, y: 410, w: 18,  h: 220, color: 'amber' },
+        { x: 500, y: 215, w: 280, h: 18,  color: 'red' },
+        { x: 500, y: 487, w: 280, h: 18,  color: 'cyan' },
+        { x: 520, y: 235, w: 18,  h: 120, color: 'amber' },
+        { x: 742, y: 365, w: 18,  h: 120, color: 'red' },
+        { x: 870, y: 90,  w: 18,  h: 220, color: 'amber' },
+        { x: 870, y: 410, w: 18,  h: 220, color: 'cyan' },
+        { x: 930, y: 350, w: 160, h: 18,  color: 'amber' }
+      ],
+      oreObstacles: [
+        { x: 460, y: 360, r: 21, vx: 0, vy: 130, minY: 110, maxY: 610 },
+        { x: 820, y: 360, r: 21, vx: 0, vy: -130, minY: 110, maxY: 610 },
+        { x: 640, y: 150, r: 20, vx: 135, vy: 0, minX: 430, maxX: 850 }
+      ],
+      exit: { x: 1185, y: 360 }
     }
   ];
 
@@ -868,6 +903,22 @@
       ctx.lineTo(890, 525);
       ctx.moveTo(890, 195);
       ctx.lineTo(380, 525);
+      ctx.stroke();
+    } else if (sectorIdx === 3) {
+      ctx.fillStyle = 'rgba(255, 196, 87, 0.88)';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillText('LEVEL 4: THE BARRIER MAZE  //  FIVE-NODE PIPELINE  •  CYCLING MAZE  •  FREQUENT TREMORS', WORLD_W / 2, 74);
+
+      // Interconnecting steam pipelines linking all 5 autoclave nodes
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(260, 185); ctx.lineTo(1000, 185);
+      ctx.lineTo(1000, 535); ctx.lineTo(260, 535); ctx.closePath();
+      ctx.moveTo(260, 185); ctx.lineTo(640, 360);
+      ctx.moveTo(260, 535); ctx.lineTo(640, 360);
+      ctx.moveTo(1000, 185); ctx.lineTo(640, 360);
+      ctx.moveTo(1000, 535); ctx.lineTo(640, 360);
       ctx.stroke();
     }
     ctx.restore();
