@@ -107,7 +107,13 @@
         { x: 910, y: 462 }
       ],
       barriers: [],
-      hazards: [],
+      hazards: [
+        { x: 540, y: 595, r: 18, vx: 115, minX: 290, maxX: 720 }
+      ],
+      spikes: [
+        { x: 430, y: 630, w: 72 },
+        { x: 960, y: 630, w: 72 }
+      ],
       springs: [
         { x: 185, y: 618 },
         { x: 760, y: 618 }
@@ -147,6 +153,11 @@
       ],
       hazards: [
         { x: 520, y: 590, r: 20, vx: 150, minX: 220, maxX: 980 }
+      ],
+      spikes: [
+        { x: 320, y: 630, w: 78 },
+        { x: 740, y: 630, w: 78 },
+        { x: 1030, y: 630, w: 68 }
       ],
       springs: [
         { x: 130, y: 618 },
@@ -193,6 +204,11 @@
         { x: 420, y: 590, r: 20, vx: 185, minX: 160, maxX: 1020 },
         { x: 640, y: 160, r: 18, vx: -155, minX: 220, maxX: 1000 }
       ],
+      spikes: [
+        { x: 260, y: 630, w: 80 },
+        { x: 640, y: 630, w: 90 },
+        { x: 980, y: 630, w: 80 }
+      ],
       springs: [
         { x: 115, y: 618 },
         { x: 530, y: 618 },
@@ -226,6 +242,7 @@
   let valves = [];
   let barriers = [];
   let hazards = [];
+  let spikes = [];
   let springs = [];
   let powerups = [];
   let particles = [];
@@ -312,6 +329,7 @@
     valves = lv.valves.map(v => ({ ...v, open: false }));
     barriers = lv.barriers.map(b => ({ ...b }));
     hazards = lv.hazards.map(h => ({ ...h }));
+    spikes = (lv.spikes || []).map(s => ({ ...s }));
     springs = (lv.springs || []).map(s => ({ ...s, compress: 0 }));
     powerups = (lv.powerups || []).map(p => ({ ...p, taken: false }));
     hasShield = false;
@@ -564,6 +582,15 @@
       if (Math.hypot(cx - h.x, cy - h.y) <= h.r + 20) hurtPlayer(20);
     }
 
+    // Floor Spike Trap obstacles
+    for (const sp of spikes) {
+      if (player.x + player.w > sp.x + 6 && player.x < sp.x + sp.w - 6 &&
+          player.y + player.h > sp.y - 18 && player.y < sp.y) {
+        hurtPlayer(18);
+        player.vy = -420;
+      }
+    }
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
@@ -732,6 +759,23 @@
       ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Segoe UI, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(v.open ? 'OPEN' : 'VALVE', 0, 4);
       ctx.restore();
+    }
+
+    // Floor Spike Traps
+    for (const sp of spikes) {
+      const count = Math.max(3, Math.floor(sp.w / 18));
+      const sw = sp.w / count;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(sp.x + i * sw, sp.y);
+        ctx.lineTo(sp.x + i * sw + sw / 2, sp.y - 20);
+        ctx.lineTo(sp.x + (i + 1) * sw, sp.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(sp.x + i * sw + sw / 2 - 1.5, sp.y - 18, 3, 4);
+      }
     }
 
     // Moving Hazards
