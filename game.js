@@ -723,7 +723,11 @@
     // Check Airlock Exit
     if (sterilizedCount === autoclaves.length && !exitOpen) {
       exitOpen = true;
-      sfx.phaseShift();
+      sfx.sectorClear();
+      for (const ac of autoclaves) {
+        spawnSteam(ac.x, ac.y, 16, '#22d3a6');
+      }
+      shake(0.28, 6);
     }
     if (exitOpen) {
       const ex = bp.exit;
@@ -982,9 +986,15 @@
       ctx.moveTo(1000, 535); ctx.lineTo(640, 360);
       ctx.stroke();
     } else if (sectorIdx === 4) {
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.92)';
+      ctx.fillStyle = exitOpen ? 'rgba(34, 211, 166, 0.95)' : 'rgba(0, 229, 255, 0.92)';
       ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillText('LEVEL 5: COBALT CORE FINAL MISSION  //  ACTIVATE VALVES IN SEQUENCE #1 → #5 → MASTER', WORLD_W / 2, 74);
+      ctx.fillText(
+        exitOpen
+          ? 'AUTOCLAVE SYSTEM STABILIZED  //  PROCEED TO AIRLOCK TO COMPLETE FINAL MISSION'
+          : 'LEVEL 5: COBALT CORE FINAL MISSION  //  ACTIVATE #1 → #5 → MASTER  •  STABILIZE SYSTEM',
+        WORLD_W / 2,
+        74
+      );
 
       // Conduits connecting all 5 satellite nodes to the Central Cobalt Master Autoclave
       ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
