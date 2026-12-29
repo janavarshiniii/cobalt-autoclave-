@@ -8,6 +8,7 @@
   const hud = document.getElementById('hud');
   const controlsHint = document.getElementById('controlsHint');
   const titleOverlay = document.getElementById('titleOverlay');
+  const titleNextBtn = document.getElementById('titleNextBtn');
   const menuOverlay = document.getElementById('menuOverlay');
   const endOverlay = document.getElementById('endOverlay');
   const startBtn = document.getElementById('startBtn');
@@ -327,7 +328,7 @@
     }
   });
 
-  titleOverlay.addEventListener('click', () => {
+  titleNextBtn.addEventListener('click', () => {
     sfx.unlock();
     setOverlay('menu');
   });
