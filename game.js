@@ -770,8 +770,17 @@
       }
       ac.pressure = Math.max(0, Math.min(100, ac.pressure));
 
-      // Overpressure steam warning burst
-      if (ac.pressure >= 96 && Math.random() < 0.25) {
+      // Overpressure steam blowout meltdown (Tower-Defense / Maintenance Strategy)
+      if (ac.pressure >= 100) {
+        ac.pressure = 55;
+        ac.valveMode = 'vent';
+        ac.progress = Math.max(0, ac.progress - 18);
+        ac.pulse = 1.6;
+        spawnSteam(ac.x, ac.y, 28, '#ff4757');
+        sfx.tremorHit();
+        shake(0.35, 10);
+        damagePlayer(25);
+      } else if (ac.pressure >= 86 && Math.random() < 0.3) {
         spawnSteam(ac.x, ac.y, 1, '#ff6b6b');
       }
 
