@@ -924,51 +924,97 @@
   }
 
   function drawMineFloor() {
-    // Deep cobalt cavern stone base
-    const grad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 100, WORLD_W / 2, WORLD_H / 2, 760);
-    grad.addColorStop(0, '#0f1c2e');
-    grad.addColorStop(1, '#08101c');
+    // Deep subterranean basalt cavern stone base
+    const grad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 120, WORLD_W / 2, WORLD_H / 2, 820);
+    grad.addColorStop(0, '#1e2028');
+    grad.addColorStop(0.6, '#14161d');
+    grad.addColorStop(1, '#0b0c10');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle riveted floor grid
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.065)';
-    ctx.lineWidth = 1;
-    for (let x = 40; x < WORLD_W; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
-    }
-    for (let y = 40; y < WORLD_H; y += 64) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    // Subtle rock floor strata / cracks
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+    ctx.lineWidth = 2;
+    for (let x = 60; x < WORLD_W; x += 96) {
+      ctx.beginPath();
+      ctx.moveTo(x, 40);
+      ctx.lineTo(x + 28, 220);
+      ctx.lineTo(x - 18, 460);
+      ctx.lineTo(x + 20, WORLD_H - 40);
+      ctx.stroke();
     }
 
-    // Glowing cobalt mineral veins on floor
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+    // Steel mine cart rail tracks across the cavern floor
+    const railY = WORLD_H / 2;
+    ctx.fillStyle = 'rgba(92, 64, 42, 0.45)'; // wooden sleepers
+    for (let x = 55; x < WORLD_W - 55; x += 38) {
+      ctx.fillRect(x, railY - 34, 10, 68);
+    }
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)'; // steel rails
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(60, 140); ctx.lineTo(190, 210); ctx.lineTo(380, 210);
-    ctx.moveTo(960, 240); ctx.lineTo(1110, 180); ctx.lineTo(1220, 120);
-    ctx.moveTo(140, 580); ctx.lineTo(360, 510); ctx.lineTo(660, 500);
+    ctx.moveTo(40, railY - 22); ctx.lineTo(WORLD_W - 40, railY - 22);
+    ctx.moveTo(40, railY + 22); ctx.lineTo(WORLD_W - 40, railY + 22);
     ctx.stroke();
+
+    // Warm overhead mine work-light pools
+    const lamps = [[240, 240], [640, 180], [1040, 240], [240, 480], [640, 540], [1040, 480]];
+    for (const [lx, ly] of lamps) {
+      const lg = ctx.createRadialGradient(lx, ly, 8, lx, ly, 165);
+      lg.addColorStop(0, 'rgba(255, 196, 92, 0.09)');
+      lg.addColorStop(1, 'rgba(255, 196, 92, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 165, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glowing raw cobalt ore crystal clusters near cavern corners
+    const clusters = [[95, 95], [1185, 95], [95, 625], [1185, 625]];
+    for (const [cx, cy] of clusters) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+      ctx.lineWidth = 1.5;
+      for (const [ox, oy, s] of [[-12, 4, 10], [0, -8, 13], [14, 6, 9]]) {
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - s);
+        ctx.lineTo(ox + s * 0.7, oy);
+        ctx.lineTo(ox, oy + s * 0.7);
+        ctx.lineTo(ox - s * 0.7, oy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   function drawBulkheadWalls() {
     const t = 40;
-    ctx.fillStyle = '#142235';
+    // Rough dark rock wall perimeter
+    ctx.fillStyle = '#17151a';
     ctx.fillRect(0, 0, WORLD_W, t);
     ctx.fillRect(0, WORLD_H - t, WORLD_W, t);
     ctx.fillRect(0, 0, t, WORLD_H);
     ctx.fillRect(WORLD_W - t, 0, t, WORLD_H);
 
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
+    // Timber mine support beams along top and bottom walls
+    ctx.fillStyle = '#4a3222';
+    ctx.strokeStyle = '#2d1d12';
+    ctx.lineWidth = 2;
+    for (let x = 90; x < WORLD_W - 70; x += 140) {
+      ctx.fillRect(x, 0, 26, t + 4);
+      ctx.strokeRect(x, 0, 26, t + 4);
+      ctx.fillRect(x, WORLD_H - t - 4, 26, t + 4);
+      ctx.strokeRect(x, WORLD_H - t - 4, 26, t + 4);
+    }
+
+    // Steel retaining edge & warm hazard border
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
     ctx.lineWidth = 2;
     ctx.strokeRect(t, t, WORLD_W - t * 2, WORLD_H - t * 2);
-
-    // Corner rivets
-    ctx.fillStyle = 'rgba(148, 197, 255, 0.35)';
-    for (let x = 80; x < WORLD_W - 60; x += 120) {
-      ctx.beginPath(); ctx.arc(x, 20, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x, WORLD_H - 20, 3, 0, Math.PI * 2); ctx.fill();
-    }
   }
 
   function drawLevel1Banner() {
@@ -1271,28 +1317,55 @@
       ctx.globalAlpha = 0.5;
     }
 
-    // Suit glow
+    const angle = Math.atan2(player.facingY, player.facingX);
+    ctx.rotate(angle);
+
+    // Headlamp light cone illuminating the mine floor ahead
+    const beam = ctx.createRadialGradient(14, 0, 4, 14, 0, 125);
+    beam.addColorStop(0, 'rgba(255, 240, 175, 0.34)');
+    beam.addColorStop(1, 'rgba(255, 240, 175, 0)');
+    ctx.fillStyle = beam;
     ctx.beginPath();
-    ctx.arc(0, 0, player.r + 6, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.moveTo(10, 0);
+    ctx.arc(10, 0, 125, -0.45, 0.45);
+    ctx.closePath();
     ctx.fill();
 
-    // Body
+    // Equipment backpack / oxygen canister
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-19, -10, 10, 20);
+    ctx.strokeRect(-19, -10, 10, 20);
+
+    // Shoulders & high-vis safety vest
     ctx.beginPath();
-    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-    ctx.fillStyle = '#2563eb';
+    ctx.ellipse(-1, 0, 14, 18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ea580c';
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1e293b';
     ctx.stroke();
 
-    // Helmet visor oriented to facing direction
-    const vx = player.facingX * 7;
-    const vy = player.facingY * 7;
+    // Reflective vest stripes
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-6, -15, 4, 30);
+
+    // Yellow industrial engineer hard hat
     ctx.beginPath();
-    ctx.arc(vx, vy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#7dd3fc';
+    ctx.arc(3, 0, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#facc15';
     ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#854d0e';
+    ctx.stroke();
+
+    // Hard hat headlamp
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 10;
+    ctx.fillRect(12, -4, 5, 8);
+    ctx.shadowBlur = 0;
 
     ctx.restore();
   }
