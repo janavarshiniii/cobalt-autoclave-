@@ -196,7 +196,20 @@
   let barriers = [];
   let hazards = [];
   let particles = [];
+  let soilFall = [];
   let input = new Set();
+
+  // Ambient falling soil & mine dust particles
+  for (let i = 0; i < 48; i++) {
+    soilFall.push({
+      x: Math.random() * WORLD_W,
+      y: Math.random() * WORLD_H,
+      r: 1.5 + Math.random() * 3.5,
+      vy: 35 + Math.random() * 85,
+      vx: (Math.random() - 0.5) * 18,
+      color: Math.random() < 0.6 ? '#8b6f4e' : (Math.random() < 0.5 ? '#5c4033' : '#c2a67d')
+    });
+  }
 
   // ---- Events ----
   window.addEventListener('keydown', (e) => {
@@ -463,11 +476,23 @@
       if (p.life <= 0) particles.splice(i, 1);
     }
 
+    // Continuous falling soil & pebbles from the mine ceiling
+    for (const s of soilFall) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.y > WORLD_H) {
+        s.y = -8;
+        s.x = Math.random() * WORLD_W;
+      }
+      if (s.x < 0) s.x = WORLD_W;
+      if (s.x > WORLD_W) s.x = 0;
+    }
+
     updateHUD();
   }
 
   function render() {
-    ctx.fillStyle = '#06030f';
+    ctx.fillStyle = '#110c08';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const scale = Math.min(canvas.width / WORLD_W, canvas.height / WORLD_H);
@@ -478,40 +503,62 @@
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
 
-    // Neon cyberpunk backdrop
+    // Rich subterranean underground mine backdrop
     const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-    bg.addColorStop(0, '#0a041c');
-    bg.addColorStop(1, '#1a0836');
+    bg.addColorStop(0, '#18110c');
+    bg.addColorStop(0.55, '#231811');
+    bg.addColorStop(1, '#2f2117');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle glowing grid lines
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < WORLD_W; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
-    }
-    for (let y = 0; y < WORLD_H; y += 64) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    // Rock cavern strata arches
+    ctx.strokeStyle = 'rgba(255, 224, 178, 0.05)';
+    ctx.lineWidth = 3;
+    for (let y = 90; y < WORLD_H - 100; y += 90) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(320, y - 18, 960, y + 18, WORLD_W, y);
+      ctx.stroke();
     }
 
-    // Neon support pillars
+    // Timber support beams & warm hanging mine lanterns
     for (let x = 120; x < WORLD_W; x += 260) {
-      ctx.fillStyle = '#140b2e';
-      ctx.fillRect(x, 0, 24, WORLD_H - 90);
-      ctx.fillStyle = 'rgba(255, 0, 160, 0.45)';
-      ctx.fillRect(x + 10, 0, 4, WORLD_H - 90);
+      ctx.fillStyle = '#3d281a';
+      ctx.fillRect(x, 0, 26, WORLD_H - 90);
+      ctx.fillStyle = '#26180f';
+      ctx.fillRect(x + 22, 0, 4, WORLD_H - 90);
+      // Horizontal brace
+      ctx.fillStyle = '#4a3120';
+      ctx.fillRect(x - 16, 48, 58, 14);
+      // Warm amber lantern glow
+      const lg = ctx.createRadialGradient(x + 13, 86, 4, x + 13, 86, 130);
+      lg.addColorStop(0, 'rgba(255, 196, 92, 0.28)');
+      lg.addColorStop(1, 'rgba(255, 196, 92, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(x + 13, 86, 130, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(x + 8, 80, 10, 12);
     }
 
-    // Platforms
+    // Earthen & stone mine platforms
     for (const p of platforms) {
-      ctx.fillStyle = '#141133';
+      ctx.fillStyle = '#423021';
       ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = '#00f0ff';
-      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 10;
-      ctx.fillRect(p.x, p.y, p.w, 4);
-      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#6e553d';
+      ctx.fillRect(p.x, p.y, p.w, 7);
+      ctx.fillStyle = '#2a1d13';
+      ctx.fillRect(p.x, p.y + p.h - 4, p.w, 4);
     }
+
+    // Falling soil & rock dust
+    for (const s of soilFall) {
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     // Exit Airlock
     const ex = LEVELS[levelIdx].exit;
