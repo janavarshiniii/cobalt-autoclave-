@@ -467,7 +467,7 @@
   }
 
   function render() {
-    ctx.fillStyle = '#120e0b';
+    ctx.fillStyle = '#06030f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const scale = Math.min(canvas.width / WORLD_W, canvas.height / WORLD_H);
@@ -478,25 +478,39 @@
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
 
-    // Subterranean mine backdrop
+    // Neon cyberpunk backdrop
     const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-    bg.addColorStop(0, '#191410');
-    bg.addColorStop(1, '#261e17');
+    bg.addColorStop(0, '#0a041c');
+    bg.addColorStop(1, '#1a0836');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Timber support pillars
-    ctx.fillStyle = '#3b281c';
+    // Subtle glowing grid lines
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < WORLD_W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    }
+    for (let y = 0; y < WORLD_H; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    }
+
+    // Neon support pillars
     for (let x = 120; x < WORLD_W; x += 260) {
-      ctx.fillRect(x, 0, 26, WORLD_H - 90);
+      ctx.fillStyle = '#140b2e';
+      ctx.fillRect(x, 0, 24, WORLD_H - 90);
+      ctx.fillStyle = 'rgba(255, 0, 160, 0.45)';
+      ctx.fillRect(x + 10, 0, 4, WORLD_H - 90);
     }
 
     // Platforms
     for (const p of platforms) {
-      ctx.fillStyle = '#473628';
+      ctx.fillStyle = '#141133';
       ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = '#8b6f4e';
-      ctx.fillRect(p.x, p.y, p.w, 6);
+      ctx.fillStyle = '#00f0ff';
+      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 10;
+      ctx.fillRect(p.x, p.y, p.w, 4);
+      ctx.shadowBlur = 0;
     }
 
     // Exit Airlock

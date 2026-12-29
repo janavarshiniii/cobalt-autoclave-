@@ -1,16 +1,16 @@
 :root {
-  --bg-deep: #120e0b;
-  --panel-bg: rgba(24, 18, 14, 0.94);
-  --border: rgba(217, 119, 6, 0.4);
-  --cobalt: #d97706;
-  --cobalt-glow: rgba(217, 119, 6, 0.45);
-  --text: #f5efe6;
-  --muted: #bfa992;
-  --red: #ff4757;
-  --amber: #ffb020;
-  --cyan: #00e5ff;
-  --safe: #22d3a6;
-  --mag: #b366ff;
+  --bg-deep: #06030f;
+  --panel-bg: rgba(12, 6, 28, 0.92);
+  --border: rgba(0, 240, 255, 0.45);
+  --cobalt: #ff00a0;
+  --cobalt-glow: rgba(255, 0, 160, 0.55);
+  --text: #f0f9ff;
+  --muted: #a5b4fc;
+  --red: #ff2a6d;
+  --amber: #ffe600;
+  --cyan: #00f0ff;
+  --safe: #05ffa1;
+  --mag: #b517ff;
 }
 
 * {
