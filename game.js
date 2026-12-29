@@ -227,16 +227,19 @@
       tremorInterval: 2.1,
       tremorRadius: 120,
       timeLimit: 120,
-      fluctuationAmp: 11,
+      fluctuationAmp: 12,
+      unpredictableFluct: true,
+      tremorDamage: 24,
+      tremorDisrupt: 22,
       requireSequence: true,
       playerStart: { x: 96, y: 360 },
       autoclaves: [
-        { x: 320, y: 195, safeMin: 40, safeMax: 68, riseRate: 13.8, progressRate: 18, seq: 1 },
-        { x: 960, y: 195, safeMin: 38, safeMax: 66, riseRate: 14.0, progressRate: 18, seq: 2 },
-        { x: 960, y: 525, safeMin: 42, safeMax: 70, riseRate: 14.2, progressRate: 18, seq: 3 },
-        { x: 320, y: 525, safeMin: 40, safeMax: 68, riseRate: 14.0, progressRate: 18, seq: 4 },
-        { x: 640, y: 145, safeMin: 42, safeMax: 70, riseRate: 14.4, progressRate: 18, seq: 5 },
-        { x: 640, y: 360, safeMin: 44, safeMax: 72, riseRate: 14.8, progressRate: 16, seq: 6, isMaster: true }
+        { x: 320, y: 195, safeMin: 30, safeMax: 52, riseRate: 13.5, progressRate: 19, seq: 1 },
+        { x: 960, y: 195, safeMin: 56, safeMax: 78, riseRate: 14.2, progressRate: 18, seq: 2 },
+        { x: 960, y: 525, safeMin: 36, safeMax: 58, riseRate: 14.0, progressRate: 17, seq: 3 },
+        { x: 320, y: 525, safeMin: 60, safeMax: 84, riseRate: 14.5, progressRate: 18, seq: 4 },
+        { x: 640, y: 145, safeMin: 42, safeMax: 64, riseRate: 14.8, progressRate: 17, seq: 5 },
+        { x: 640, y: 360, safeMin: 48, safeMax: 70, riseRate: 15.2, progressRate: 15, seq: 6, isMaster: true }
       ],
       barriers: [
         { x: 210, y: 260, w: 18,  h: 200, color: 'red' },
@@ -682,8 +685,11 @@
         continue;
       }
 
-      // Pressure changes according to valve mode + optional fast fluctuation
-      const fluct = bp.fluctuationAmp ? Math.sin(elapsedTime * 2.4 + ac.id * 1.7) * bp.fluctuationAmp : 0;
+      // Pressure changes according to valve mode + optional fast/unpredictable fluctuation
+      let fluct = bp.fluctuationAmp ? Math.sin(elapsedTime * 2.4 + ac.id * 1.7) * bp.fluctuationAmp : 0;
+      if (bp.unpredictableFluct && Math.random() < 0.035) {
+        fluct += (Math.random() - 0.5) * 42;
+      }
       if (ac.valveMode === 'build') {
         ac.pressure += (ac.riseRate + fluct) * dt;
       } else {
@@ -749,13 +755,13 @@
             shake(0.32, 9);
             spawnSteam(t.x, t.y, 18, '#b366ff');
             if (Math.hypot(player.x - t.x, player.y - t.y) <= t.r + player.r * 0.4) {
-              damagePlayer(18);
+              damagePlayer(bp.tremorDamage || 18);
             }
             // Magnetic tremors disrupt nearby autoclave machinery
             for (const ac of autoclaves) {
               if (ac.sterilized) continue;
               if (Math.hypot(ac.x - t.x, ac.y - t.y) <= t.r + ac.radius + 16) {
-                ac.pressure = Math.min(100, Math.max(0, ac.pressure + 16));
+                ac.pressure = Math.min(100, Math.max(0, ac.pressure + (bp.tremorDisrupt || 16)));
                 ac.pulse = 1;
                 spawnSteam(ac.x, ac.y, 10, '#c084fc');
               }
@@ -1181,11 +1187,12 @@
             : (ac.seq === nextSeq ? `[E] ACTIVATE #${ac.seq}` : `LOCKED (NEED #${nextSeq})`);
           ctx.fillText(txt, 0, ac.radius + 18);
         }
-        // Sequence badge for Level 5
+        // Sequence badge & tray pressure requirement for Level 5
         if (ac.seq !== null && !ac.sterilized) {
           ctx.fillStyle = ac.activated ? '#22d3a6' : (ac.seq === nextSeq ? '#00e5ff' : '#94a3b8');
-          ctx.font = 'bold 12px Segoe UI, sans-serif';
-          ctx.fillText(ac.isMaster ? 'MASTER' : `#${ac.seq}`, 0, -ac.radius - 32);
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          const tag = ac.isMaster ? 'MASTER' : `#${ac.seq}`;
+          ctx.fillText(`${tag} (${ac.safeMin}-${ac.safeMax})`, 0, -ac.radius - 32);
         }
       }
 
