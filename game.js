@@ -8,11 +8,13 @@
   const hud = document.getElementById('hud');
   const controlsHint = document.getElementById('controlsHint');
   const titleOverlay = document.getElementById('titleOverlay');
+  const menuOverlay = document.getElementById('menuOverlay');
   const endOverlay = document.getElementById('endOverlay');
   const startBtn = document.getElementById('startBtn');
   const nextBtn = document.getElementById('nextBtn');
   const muteBtn = document.getElementById('muteBtn');
   const homeBtn = document.getElementById('homeBtn');
+  const menuHomeBtn = document.getElementById('menuHomeBtn');
   const howToBtn = document.getElementById('howToBtn');
   const titleHowToBtn = document.getElementById('titleHowToBtn');
   const closeHowToBtn = document.getElementById('closeHowToBtn');
@@ -325,6 +327,16 @@
     }
   });
 
+  titleOverlay.addEventListener('click', () => {
+    sfx.unlock();
+    setOverlay('menu');
+  });
+
+  menuHomeBtn.addEventListener('click', () => {
+    sfx.unlock();
+    setOverlay('title');
+  });
+
   startBtn.addEventListener('click', () => {
     sfx.unlock();
     score = 0;
@@ -463,8 +475,9 @@
   function setOverlay(nextState) {
     state = nextState;
     titleOverlay.classList.toggle('hidden', state !== 'title');
+    menuOverlay.classList.toggle('hidden', state !== 'menu');
     endOverlay.classList.toggle('hidden', !['sector_clear', 'gameover', 'victory'].includes(state));
-    hud.classList.toggle('hidden', state === 'title');
+    hud.classList.toggle('hidden', state === 'title' || state === 'menu');
     controlsHint.classList.toggle('hidden', state !== 'playing');
   }
 

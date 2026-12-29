@@ -71,13 +71,20 @@
       <span>Keep trays in <strong>safe pressure band</strong> &middot; Dodge <strong>magnetic pre-tremors</strong></span>
     </div>
 
-    <!-- Title Overlay -->
-    <div id="titleOverlay" class="overlay title-hero">
+    <!-- Page 1: Minimal Animated Title Homepage (Game Name Only) -->
+    <div id="titleOverlay" class="overlay title-hero" style="cursor:pointer;">
       <div class="hero-aura"></div>
       <div class="hero-grid"></div>
+      <div style="position:relative; z-index:2; text-align:center;">
+        <h1 class="hero-title" style="font-size:64px; margin-bottom:0;">COBALT-ALLOY<br />AUTOCLAVE</h1>
+      </div>
+    </div>
+
+    <!-- Page 2: Menu & Instructions Page -->
+    <div id="menuOverlay" class="overlay hidden">
+      <div class="hero-aura"></div>
       <div class="panel hero-panel">
         <div class="status-pill"><span class="pulse-dot"></span> DEEP-CRUST COBALT MINES // 5 SECTORS</div>
-        <h1 class="hero-title">COBALT-ALLOY<br />AUTOCLAVE</h1>
         <p class="subtitle">
           Navigate shifting <strong>Red</strong>, <strong>Amber</strong>, and <strong>Cyan</strong> energy barriers.
           Cycle steam valves around each autoclave array to sterilize sealed trays within their
@@ -90,8 +97,9 @@
           <div class="legend-item"><span class="swatch mag"></span> Pre-Tremor</div>
         </div>
         <div class="btn-row">
-          <button id="startBtn" class="primary-btn shine-btn">DESCEND INTO MINE</button>
+          <button id="startBtn" class="primary-btn shine-btn">PLAY</button>
           <button id="titleHowToBtn" class="secondary-btn">HOW TO PLAY</button>
+          <button id="menuHomeBtn" class="secondary-btn">HOME</button>
         </div>
       </div>
     </div>
