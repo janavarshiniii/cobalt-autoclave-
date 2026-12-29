@@ -156,30 +156,34 @@
       exit: { x: 1160, y: 360 }
     },
     {
-      name: 'DEEP-CRUST CORE',
-      phaseDuration: 4.0,
+      name: 'PRESSURE OVERLOAD',
+      phaseDuration: 3.8,
       tremorsEnabled: true,
-      tremorInterval: 2.9,
-      tremorRadius: 116,
+      tremorInterval: 2.8,
+      tremorRadius: 114,
+      timeLimit: 95,
+      fluctuationAmp: 9,
       playerStart: { x: 120, y: 360 },
       autoclaves: [
-        { x: 310, y: 190, safeMin: 45, safeMax: 70, riseRate: 13.0, progressRate: 16 },
-        { x: 310, y: 530, safeMin: 40, safeMax: 65, riseRate: 13.5, progressRate: 16 },
-        { x: 640, y: 360, safeMin: 48, safeMax: 72, riseRate: 14.2, progressRate: 15 },
-        { x: 960, y: 190, safeMin: 42, safeMax: 67, riseRate: 13.8, progressRate: 16 },
-        { x: 960, y: 530, safeMin: 44, safeMax: 69, riseRate: 13.4, progressRate: 16 }
+        { x: 380, y: 195, safeMin: 40, safeMax: 68, riseRate: 13.5, progressRate: 17 },
+        { x: 380, y: 525, safeMin: 42, safeMax: 70, riseRate: 14.0, progressRate: 17 },
+        { x: 890, y: 195, safeMin: 38, safeMax: 66, riseRate: 13.8, progressRate: 17 },
+        { x: 890, y: 525, safeMin: 44, safeMax: 72, riseRate: 14.2, progressRate: 17 }
       ],
       barriers: [
-        { x: 220, y: 350, w: 220, h: 18, color: 'red' },
-        { x: 460, y: 100, w: 18,  h: 200, color: 'amber' },
-        { x: 460, y: 420, w: 18,  h: 200, color: 'cyan' },
-        { x: 540, y: 240, w: 200, h: 18,  color: 'red' },
-        { x: 540, y: 460, w: 200, h: 18,  color: 'amber' },
-        { x: 800, y: 100, w: 18,  h: 200, color: 'cyan' },
-        { x: 800, y: 420, w: 18,  h: 200, color: 'red' },
-        { x: 860, y: 350, w: 200, h: 18,  color: 'amber' }
+        { x: 240, y: 350, w: 190, h: 18,  color: 'red' },
+        { x: 520, y: 110, w: 18,  h: 190, color: 'amber' },
+        { x: 520, y: 420, w: 18,  h: 190, color: 'cyan' },
+        { x: 740, y: 110, w: 18,  h: 190, color: 'cyan' },
+        { x: 740, y: 420, w: 18,  h: 190, color: 'red' },
+        { x: 540, y: 350, w: 200, h: 18,  color: 'amber' },
+        { x: 960, y: 350, w: 130, h: 18,  color: 'cyan' }
       ],
-      exit: { x: 1185, y: 360 }
+      oreObstacles: [
+        { x: 635, y: 200, r: 22, vx: 0, vy: 115, minY: 120, maxY: 600 },
+        { x: 635, y: 520, r: 22, vx: 120, vy: 0, minX: 220, maxX: 1020 }
+      ],
+      exit: { x: 1170, y: 360 }
     }
   ];
 
@@ -200,9 +204,11 @@
   let autoclaves = [];
   let barriers = [];
   let tremors = [];
+  let oreObstacles = [];
   let particles = [];
   let ambientMotes = [];
   let ventCooldown = 0;
+  let sectorTimeLeft = 0;
 
   const keys = new Set();
 
@@ -345,6 +351,8 @@
     }));
 
     barriers = bp.barriers.map((b) => ({ ...b }));
+    oreObstacles = (bp.oreObstacles || []).map((o) => ({ ...o }));
+    sectorTimeLeft = bp.timeLimit || 0;
     updateHUD();
   }
 
@@ -518,6 +526,13 @@
 
     const bp = SECTORS[sectorIdx];
     elapsedTime += dt;
+    if (bp.timeLimit) {
+      sectorTimeLeft = Math.max(0, sectorTimeLeft - dt);
+      if (sectorTimeLeft <= 0) {
+        endGame('gameover');
+        return;
+      }
+    }
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
     if (ventCooldown > 0) ventCooldown = Math.max(0, ventCooldown - dt);
 
@@ -578,11 +593,12 @@
         continue;
       }
 
-      // Pressure changes according to valve mode
+      // Pressure changes according to valve mode + optional fast fluctuation
+      const fluct = bp.fluctuationAmp ? Math.sin(elapsedTime * 2.4 + ac.id * 1.7) * bp.fluctuationAmp : 0;
       if (ac.valveMode === 'build') {
-        ac.pressure += ac.riseRate * dt;
+        ac.pressure += (ac.riseRate + fluct) * dt;
       } else {
-        ac.pressure -= ac.riseRate * 1.45 * dt;
+        ac.pressure -= (ac.riseRate * 1.45 - fluct * 0.5) * dt;
       }
       ac.pressure = Math.max(0, Math.min(100, ac.pressure));
 
@@ -663,6 +679,23 @@
       }
     }
 
+    // Moving Magnetic Ore Obstacles (Level 3)
+    for (const o of oreObstacles) {
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      if (o.minX !== undefined && (o.x <= o.minX || o.x >= o.maxX)) o.vx *= -1;
+      if (o.minY !== undefined && (o.y <= o.minY || o.y >= o.maxY)) o.vy *= -1;
+      const dist = Math.hypot(player.x - o.x, player.y - o.y);
+      if (dist < player.r + o.r) {
+        damagePlayer(14);
+        if (dist > 0.001) {
+          const push = player.r + o.r - dist;
+          player.x += ((player.x - o.x) / dist) * push;
+          player.y += ((player.y - o.y) / dist) * push;
+        }
+      }
+    }
+
     // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -685,7 +718,7 @@
     hpVal.textContent = Math.round(player ? player.hp : 100);
     hpBar.style.width = `${player ? Math.max(0, player.hp) : 100}%`;
     scoreVal.textContent = Math.floor(score);
-    timeVal.textContent = formatTime(elapsedTime);
+    timeVal.textContent = bp.timeLimit ? formatTime(sectorTimeLeft) : formatTime(elapsedTime);
 
     const pKey = PHASES[phaseIdx];
     const meta = PHASE_META[pKey];
@@ -727,6 +760,7 @@
     drawLevel1Banner();
     drawExitAirlock();
     drawTremors();
+    drawOreObstacles();
     drawBarriers();
     drawAutoclaves();
     if (player) drawPlayer();
@@ -816,8 +850,51 @@
       ctx.lineTo(640, 500);
       ctx.closePath();
       ctx.stroke();
+    } else if (sectorIdx === 2) {
+      ctx.fillStyle = 'rgba(255, 138, 148, 0.88)';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillText('LEVEL 3: PRESSURE OVERLOAD  //  FOUR-NODE ARRAY  •  MOVING MAG-ORE  •  TIMED STERILIZATION', WORLD_W / 2, 74);
+
+      // Interconnecting steam conduits forming a 4-node square + cross
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(380, 195);
+      ctx.lineTo(890, 195);
+      ctx.lineTo(890, 525);
+      ctx.lineTo(380, 525);
+      ctx.closePath();
+      ctx.moveTo(380, 195);
+      ctx.lineTo(890, 525);
+      ctx.moveTo(890, 195);
+      ctx.lineTo(380, 525);
+      ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function drawOreObstacles() {
+    for (const o of oreObstacles) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b1d5e';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#c084fc';
+      ctx.shadowColor = '#b366ff';
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#f3e8ff';
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MAG', 0, 0);
+      ctx.restore();
+    }
   }
 
   function drawExitAirlock() {
