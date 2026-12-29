@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobalt-Alloy Autoclave — Deep-Crust Mine Adventure</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Minimal Industrial HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-group hud-left">
+        <div class="hud-badge">
+          <span class="label">SECTOR</span>
+          <span id="sectorVal" class="value">1 / 3</span>
+        </div>
+        <div class="hud-badge">
+          <span class="label">TRAYS</span>
+          <span id="traysVal" class="value">0 / 3</span>
+        </div>
+        <div class="hud-badge">
+          <span class="label">INTEGRITY</span>
+          <div class="bar-track">
+            <div id="hpBar" class="bar-fill hp"></div>
+          </div>
+          <span id="hpVal" class="value small">100</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div id="phaseBadge" class="phase-badge phase-red">
+          <span class="phase-dot"></span>
+          <span id="phaseLabel">RED PHASE</span>
+          <div class="phase-track">
+            <div id="phaseProgress" class="phase-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-badge">
+          <span class="label">SCORE</span>
+          <span id="scoreVal" class="value">0</span>
+        </div>
+        <div class="hud-badge">
+          <span class="label">TIME</span>
+          <span id="timeVal" class="value">00:00</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Hint -->
+    <div id="controlsHint" class="hidden">
+      <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+      <span><kbd>E</kbd> or <kbd>Space</kbd> Cycle Steam Valve</span>
+      <span><kbd>Q</kbd> Vent Burst</span>
+      <span>Keep trays in <strong>safe pressure band</strong> &middot; Dodge <strong>magnetic pre-tremors</strong></span>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">DEEP-CRUST COBALT MINES // SECTOR 01</div>
+        <h1>COBALT-ALLOY<br />AUTOCLAVE</h1>
+        <p class="subtitle">
+          Navigate shifting <strong>Red</strong>, <strong>Amber</strong>, and <strong>Cyan</strong> energy barriers.
+          Cycle steam valves around each autoclave array to sterilize sealed trays within their
+          <strong>safe pressure band</strong> while steering clear of <strong>magnetic pre-tremors</strong>.
+        </p>
+        <div class="legend">
+          <div class="legend-item"><span class="swatch red"></span> Red Barrier</div>
+          <div class="legend-item"><span class="swatch amber"></span> Amber Barrier</div>
+          <div class="legend-item"><span class="swatch cyan"></span> Cyan Barrier</div>
+          <div class="legend-item"><span class="swatch mag"></span> Pre-Tremor</div>
+        </div>
+        <button id="startBtn" class="primary-btn">DESCEND INTO MINE</button>
+      </div>
+    </div>
+
+    <!-- Sector Clear / Game Over / Victory Overlay -->
+    <div id="endOverlay" class="overlay hidden">
+      <div class="panel">
+        <div id="endEyebrow" class="eyebrow">SECTOR REPORT</div>
+        <h2 id="endTitle">SECTOR STERILIZED</h2>
+        <p id="endDesc" class="subtitle"></p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="label">SCORE</span>
+            <span id="endScore" class="value">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">TIME</span>
+            <span id="endTime" class="value">00:00</span>
+          </div>
+          <div class="stat">
+            <span class="label">INTEGRITY</span>
+            <span id="endHp" class="value">100%</span>
+          </div>
+        </div>
+        <button id="nextBtn" class="primary-btn">NEXT SECTOR</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

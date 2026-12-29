@@ -1,0 +1,1005 @@
+(() => {
+  'use strict';
+
+  // ---- Canvas & DOM ----
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const hud = document.getElementById('hud');
+  const controlsHint = document.getElementById('controlsHint');
+  const titleOverlay = document.getElementById('titleOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const sectorVal = document.getElementById('sectorVal');
+  const traysVal = document.getElementById('traysVal');
+  const hpBar = document.getElementById('hpBar');
+  const hpVal = document.getElementById('hpVal');
+  const scoreVal = document.getElementById('scoreVal');
+  const timeVal = document.getElementById('timeVal');
+  const phaseBadge = document.getElementById('phaseBadge');
+  const phaseLabel = document.getElementById('phaseLabel');
+  const phaseProgress = document.getElementById('phaseProgress');
+
+  const endEyebrow = document.getElementById('endEyebrow');
+  const endTitle = document.getElementById('endTitle');
+  const endDesc = document.getElementById('endDesc');
+  const endScore = document.getElementById('endScore');
+  const endTime = document.getElementById('endTime');
+  const endHp = document.getElementById('endHp');
+
+  // ---- Constants ----
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
+
+  const PHASES = ['red', 'amber', 'cyan'];
+  const PHASE_META = {
+    red:   { label: 'RED PHASE',   color: '#ff4757', glow: 'rgba(255, 71, 87, 0.5)',  cls: 'phase-red' },
+    amber: { label: 'AMBER PHASE', color: '#ffb020', glow: 'rgba(255, 176, 32, 0.5)', cls: 'phase-amber' },
+    cyan:  { label: 'CYAN PHASE',  color: '#00e5ff', glow: 'rgba(0, 229, 255, 0.5)',  cls: 'phase-cyan' }
+  };
+
+  // ---- Web Audio Synthesizer ----
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = null) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slide !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+    noise(dur, vol = 0.06, cutoff = 1800) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(cutoff, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+    }
+    valveCycle() { this.noise(0.18, 0.09, 2200); this.tone(320, 0.09, 'triangle', 0.06, 180); }
+    ventBurst() { this.noise(0.32, 0.12, 1600); this.tone(180, 0.25, 'sawtooth', 0.04, 90); }
+    phaseShift() { this.tone(520, 0.16, 'triangle', 0.05, 680); }
+    sterilized() {
+      this.tone(523, 0.12, 'sine', 0.08);
+      setTimeout(() => this.tone(659, 0.12, 'sine', 0.08), 80);
+      setTimeout(() => this.tone(784, 0.25, 'sine', 0.09), 160);
+    }
+    tremorWarn() { this.tone(95, 0.4, 'sawtooth', 0.03, 70); }
+    tremorHit() { this.tone(72, 0.38, 'sawtooth', 0.1, 32); this.noise(0.35, 0.1, 240); }
+    hurt() { this.tone(150, 0.2, 'square', 0.06, 65); }
+    sectorClear() {
+      [440, 554, 659, 880].forEach((f, i) => {
+        setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 90);
+      });
+    }
+  }
+
+  const sfx = new SoundFX();
+
+  // ---- Sector Blueprints ----
+  const SECTORS = [
+    {
+      name: 'UPPER VEIN',
+      phaseDuration: 5.5,
+      tremorInterval: 4.8,
+      tremorRadius: 96,
+      playerStart: { x: 140, y: 360 },
+      autoclaves: [
+        { x: 380, y: 210, safeMin: 40, safeMax: 72, riseRate: 9.0,  progressRate: 18 },
+        { x: 660, y: 500, safeMin: 44, safeMax: 76, riseRate: 10.5, progressRate: 18 },
+        { x: 960, y: 240, safeMin: 38, safeMax: 70, riseRate: 9.8,  progressRate: 18 }
+      ],
+      barriers: [
+        { x: 260, y: 120, w: 18, h: 200, color: 'red' },
+        { x: 520, y: 340, w: 18, h: 260, color: 'amber' },
+        { x: 800, y: 120, w: 18, h: 260, color: 'cyan' },
+        { x: 500, y: 200, w: 240, h: 18, color: 'red' },
+        { x: 760, y: 440, w: 220, h: 18, color: 'amber' }
+      ],
+      exit: { x: 1180, y: 360 }
+    },
+    {
+      name: 'MAGNETIC FAULT',
+      phaseDuration: 4.7,
+      tremorInterval: 3.7,
+      tremorRadius: 108,
+      playerStart: { x: 120, y: 600 },
+      autoclaves: [
+        { x: 320, y: 180, safeMin: 42, safeMax: 70, riseRate: 11.5, progressRate: 17 },
+        { x: 640, y: 360, safeMin: 46, safeMax: 74, riseRate: 12.2, progressRate: 17 },
+        { x: 940, y: 180, safeMin: 38, safeMax: 66, riseRate: 11.8, progressRate: 17 },
+        { x: 940, y: 540, safeMin: 44, safeMax: 72, riseRate: 12.5, progressRate: 17 }
+      ],
+      barriers: [
+        { x: 240, y: 260, w: 220, h: 18, color: 'cyan' },
+        { x: 460, y: 110, w: 18,  h: 220, color: 'red' },
+        { x: 460, y: 410, w: 18,  h: 220, color: 'amber' },
+        { x: 790, y: 110, w: 18,  h: 220, color: 'cyan' },
+        { x: 790, y: 410, w: 18,  h: 220, color: 'red' },
+        { x: 560, y: 230, w: 180, h: 18,  color: 'amber' },
+        { x: 560, y: 470, w: 180, h: 18,  color: 'cyan' }
+      ],
+      exit: { x: 1185, y: 360 }
+    },
+    {
+      name: 'DEEP-CRUST CORE',
+      phaseDuration: 4.0,
+      tremorInterval: 2.9,
+      tremorRadius: 116,
+      playerStart: { x: 120, y: 360 },
+      autoclaves: [
+        { x: 310, y: 190, safeMin: 45, safeMax: 70, riseRate: 13.0, progressRate: 16 },
+        { x: 310, y: 530, safeMin: 40, safeMax: 65, riseRate: 13.5, progressRate: 16 },
+        { x: 640, y: 360, safeMin: 48, safeMax: 72, riseRate: 14.2, progressRate: 15 },
+        { x: 960, y: 190, safeMin: 42, safeMax: 67, riseRate: 13.8, progressRate: 16 },
+        { x: 960, y: 530, safeMin: 44, safeMax: 69, riseRate: 13.4, progressRate: 16 }
+      ],
+      barriers: [
+        { x: 220, y: 350, w: 220, h: 18, color: 'red' },
+        { x: 460, y: 100, w: 18,  h: 200, color: 'amber' },
+        { x: 460, y: 420, w: 18,  h: 200, color: 'cyan' },
+        { x: 540, y: 240, w: 200, h: 18,  color: 'red' },
+        { x: 540, y: 460, w: 200, h: 18,  color: 'amber' },
+        { x: 800, y: 100, w: 18,  h: 200, color: 'cyan' },
+        { x: 800, y: 420, w: 18,  h: 200, color: 'red' },
+        { x: 860, y: 350, w: 200, h: 18,  color: 'amber' }
+      ],
+      exit: { x: 1185, y: 360 }
+    }
+  ];
+
+  // ---- Game State ----
+  let state = 'title'; // 'title' | 'playing' | 'sector_clear' | 'gameover' | 'victory'
+  let sectorIdx = 0;
+  let score = 0;
+  let elapsedTime = 0;
+  let phaseIdx = 0;
+  let phaseTimer = 0;
+  let tremorTimer = 2.0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let exitOpen = false;
+  let lastTs = 0;
+
+  let player = null;
+  let autoclaves = [];
+  let barriers = [];
+  let tremors = [];
+  let particles = [];
+  let ambientMotes = [];
+  let ventCooldown = 0;
+
+  const keys = new Set();
+
+  // ---- Input ----
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+      e.preventDefault();
+    }
+    if (!keys.has(code)) {
+      keys.add(code);
+      if (state === 'playing') {
+        if (code === 'KeyE' || code === 'Space') tryCycleNearestValve();
+        if (code === 'KeyQ') tryVentBurst();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    sfx.unlock();
+    const pos = clientToWorld(e.clientX, e.clientY);
+    // Allow clicking directly on a nearby autoclave valve
+    for (const ac of autoclaves) {
+      if (Math.hypot(pos.x - ac.x, pos.y - ac.y) <= ac.radius + 30) {
+        if (Math.hypot(player.x - ac.x, player.y - ac.y) <= 135) {
+          cycleValve(ac);
+        }
+        break;
+      }
+    }
+  });
+
+  startBtn.addEventListener('click', () => {
+    sfx.unlock();
+    score = 0;
+    elapsedTime = 0;
+    loadSector(0);
+    setOverlay('playing');
+  });
+
+  nextBtn.addEventListener('click', () => {
+    sfx.unlock();
+    if (state === 'sector_clear') {
+      loadSector(sectorIdx + 1);
+      setOverlay('playing');
+    } else {
+      score = 0;
+      elapsedTime = 0;
+      loadSector(0);
+      setOverlay('playing');
+    }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    const muted = sfx.toggleMute();
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // ---- Resize ----
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function getTransform() {
+    const scale = Math.min(canvas.width / WORLD_W, canvas.height / WORLD_H);
+    const ox = (canvas.width - WORLD_W * scale) / 2;
+    const oy = (canvas.height - WORLD_H * scale) / 2;
+    return { scale, ox, oy };
+  }
+
+  function clientToWorld(cx, cy) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const { scale, ox, oy } = getTransform();
+    return {
+      x: (cx * dpr - ox) / scale,
+      y: (cy * dpr - oy) / scale
+    };
+  }
+
+  // ---- Setup ----
+  function initAmbient() {
+    ambientMotes = [];
+    for (let i = 0; i < 42; i++) {
+      ambientMotes.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        r: 1 + Math.random() * 2.2,
+        vx: (Math.random() - 0.5) * 12,
+        vy: -6 - Math.random() * 14,
+        alpha: 0.15 + Math.random() * 0.35
+      });
+    }
+  }
+  initAmbient();
+
+  function loadSector(idx) {
+    sectorIdx = idx;
+    const bp = SECTORS[idx];
+    phaseIdx = 0;
+    phaseTimer = bp.phaseDuration;
+    tremorTimer = 1.8;
+    exitOpen = false;
+    ventCooldown = 0;
+    tremors = [];
+    particles = [];
+
+    player = {
+      x: bp.playerStart.x,
+      y: bp.playerStart.y,
+      r: 18,
+      speed: 255,
+      hp: 100,
+      maxHp: 100,
+      invuln: 0,
+      facingX: 1,
+      facingY: 0
+    };
+
+    autoclaves = bp.autoclaves.map((a, i) => ({
+      id: i + 1,
+      x: a.x,
+      y: a.y,
+      radius: 46,
+      pressure: 26 + Math.random() * 22,
+      safeMin: a.safeMin,
+      safeMax: a.safeMax,
+      riseRate: a.riseRate,
+      progressRate: a.progressRate,
+      progress: 0,
+      valveMode: 'build', // 'build' | 'vent'
+      sterilized: false,
+      inSafe: false,
+      pulse: 0
+    }));
+
+    barriers = bp.barriers.map((b) => ({ ...b }));
+    updateHUD();
+  }
+
+  function setOverlay(nextState) {
+    state = nextState;
+    titleOverlay.classList.toggle('hidden', state !== 'title');
+    endOverlay.classList.toggle('hidden', !['sector_clear', 'gameover', 'victory'].includes(state));
+    hud.classList.toggle('hidden', state === 'title');
+    controlsHint.classList.toggle('hidden', state !== 'playing');
+  }
+
+  // ---- Mechanics ----
+  function tryCycleNearestValve() {
+    let best = null;
+    let bestDist = 115;
+    for (const ac of autoclaves) {
+      if (ac.sterilized) continue;
+      const d = Math.hypot(player.x - ac.x, player.y - ac.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = ac;
+      }
+    }
+    if (best) cycleValve(best);
+  }
+
+  function cycleValve(ac) {
+    if (ac.sterilized) return;
+    ac.valveMode = ac.valveMode === 'build' ? 'vent' : 'build';
+    ac.pulse = 1;
+    // Small tactile pressure nudge toward safe control
+    ac.pressure = Math.max(0, Math.min(100, ac.pressure + (ac.valveMode === 'vent' ? -10 : 8)));
+    sfx.valveCycle();
+    spawnSteam(ac.x, ac.y, ac.valveMode === 'vent' ? 14 : 6, ac.valveMode === 'vent' ? '#a5f3fc' : '#fde68a');
+  }
+
+  function tryVentBurst() {
+    if (ventCooldown > 0) return;
+    ventCooldown = 3.0;
+    sfx.ventBurst();
+    spawnSteam(player.x, player.y, 24, '#38bdf8');
+    shake(0.18, 5);
+    for (const ac of autoclaves) {
+      if (ac.sterilized) continue;
+      if (Math.hypot(player.x - ac.x, player.y - ac.y) <= 210) {
+        ac.pressure = Math.max(10, ac.pressure - 22);
+        ac.pulse = 1;
+        spawnSteam(ac.x, ac.y, 10, '#e0f2fe');
+      }
+    }
+  }
+
+  function spawnSteam(x, y, count, color = '#dbeafe') {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 115;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: 3 + Math.random() * 6,
+        life: 0.45 + Math.random() * 0.45,
+        maxLife: 0.9,
+        color
+      });
+    }
+  }
+
+  function shake(dur, mag) {
+    shakeTime = Math.max(shakeTime, dur);
+    shakeMag = Math.max(shakeMag, mag);
+  }
+
+  function damagePlayer(amount) {
+    if (player.invuln > 0) return;
+    player.hp = Math.max(0, player.hp - amount);
+    player.invuln = 0.85;
+    shake(0.26, 8);
+    sfx.hurt();
+    spawnSteam(player.x, player.y, 14, '#ff4757');
+    if (player.hp <= 0) {
+      endGame('gameover');
+    }
+  }
+
+  function spawnTremor() {
+    const bp = SECTORS[sectorIdx];
+    // Bias near player or an unsterilized autoclave so tremors stay exciting
+    const activeAcs = autoclaves.filter(a => !a.sterilized);
+    const target = Math.random() < 0.65 || activeAcs.length === 0
+      ? { x: player.x, y: player.y }
+      : activeAcs[Math.floor(Math.random() * activeAcs.length)];
+    const tx = Math.max(110, Math.min(WORLD_W - 110, target.x + (Math.random() - 0.5) * 160));
+    const ty = Math.max(110, Math.min(WORLD_H - 110, target.y + (Math.random() - 0.5) * 140));
+    tremors.push({
+      x: tx,
+      y: ty,
+      r: bp.tremorRadius,
+      warn: 1.45,
+      maxWarn: 1.45,
+      triggered: false,
+      flash: 0.4
+    });
+    sfx.tremorWarn();
+  }
+
+  function endGame(result) {
+    endScore.textContent = Math.floor(score);
+    endTime.textContent = formatTime(elapsedTime);
+    endHp.textContent = `${Math.round(player.hp)}%`;
+
+    if (result === 'sector_clear') {
+      sfx.sectorClear();
+      endEyebrow.textContent = `SECTOR 0${sectorIdx + 1} // ${SECTORS[sectorIdx].name}`;
+      endTitle.textContent = 'SECTOR STERILIZED';
+      endDesc.textContent = 'All sealed trays sterilized within safe pressure bands. The cobalt-alloy airlock is open for descent.';
+      nextBtn.textContent = 'DESCEND TO NEXT SECTOR';
+    } else if (result === 'victory') {
+      sfx.sectorClear();
+      endEyebrow.textContent = 'DEEP-CRUST CORE SECURED';
+      endTitle.textContent = 'EXPEDITION COMPLETE';
+      endDesc.textContent = 'Every autoclave array across the deep-crust cobalt mines is sterilized. Outstanding cycle control!';
+      nextBtn.textContent = 'PLAY AGAIN';
+    } else {
+      endEyebrow.textContent = 'CONTAINMENT BREACH';
+      endTitle.textContent = 'SUIT INTEGRITY LOST';
+      endDesc.textContent = 'Magnetic pre-tremors or barrier surges breached your insulated suit. Reset valves and try again.';
+      nextBtn.textContent = 'RETRY SECTOR 01';
+    }
+    setOverlay(result);
+  }
+
+  // ---- Collision Helpers ----
+  function circleRectCollide(cx, cy, r, rect) {
+    const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - nx;
+    const dy = cy - ny;
+    return (dx * dx + dy * dy) < (r * r);
+  }
+
+  function resolveCircleRect(ent, rect) {
+    const nx = Math.max(rect.x, Math.min(ent.x, rect.x + rect.w));
+    const ny = Math.max(rect.y, Math.min(ent.y, rect.y + rect.h));
+    const dx = ent.x - nx;
+    const dy = ent.y - ny;
+    const dist = Math.hypot(dx, dy);
+    if (dist < ent.r && dist > 0.0001) {
+      const push = ent.r - dist;
+      ent.x += (dx / dist) * push;
+      ent.y += (dy / dist) * push;
+    } else if (dist === 0) {
+      ent.x -= ent.r;
+    }
+  }
+
+  // ---- Update ----
+  function update(dt) {
+    // Ambient motes always drift
+    for (const m of ambientMotes) {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.y < 0) { m.y = WORLD_H; m.x = Math.random() * WORLD_W; }
+      if (m.x < 0) m.x = WORLD_W;
+      if (m.x > WORLD_W) m.x = 0;
+    }
+
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    if (state !== 'playing') return;
+
+    const bp = SECTORS[sectorIdx];
+    elapsedTime += dt;
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+    if (ventCooldown > 0) ventCooldown = Math.max(0, ventCooldown - dt);
+
+    // Phase Cycle (Red -> Amber -> Cyan)
+    phaseTimer -= dt;
+    if (phaseTimer <= 0) {
+      phaseIdx = (phaseIdx + 1) % PHASES.length;
+      phaseTimer = bp.phaseDuration;
+      sfx.phaseShift();
+    }
+    const activePhase = PHASES[phaseIdx];
+
+    // Player Movement
+    let ix = 0, iy = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) iy -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) iy += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      ix /= len; iy /= len;
+      player.x += ix * player.speed * dt;
+      player.y += iy * player.speed * dt;
+      player.facingX = ix;
+      player.facingY = iy;
+    }
+
+    // World bounds (inside bulkhead walls)
+    const pad = 42;
+    player.x = Math.max(pad + player.r, Math.min(WORLD_W - pad - player.r, player.x));
+    player.y = Math.max(pad + player.r, Math.min(WORLD_H - pad - player.r, player.y));
+
+    // Active Barriers Collision
+    for (const b of barriers) {
+      if (b.color === activePhase && circleRectCollide(player.x, player.y, player.r, b)) {
+        resolveCircleRect(player, b);
+        damagePlayer(10);
+      }
+    }
+
+    // Autoclave solid collision + Pressure simulation
+    let sterilizedCount = 0;
+    for (const ac of autoclaves) {
+      if (ac.pulse > 0) ac.pulse = Math.max(0, ac.pulse - dt * 2.5);
+
+      const dx = player.x - ac.x;
+      const dy = player.y - ac.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = player.r + ac.radius;
+      if (dist < minDist && dist > 0.001) {
+        const push = minDist - dist;
+        player.x += (dx / dist) * push;
+        player.y += (dy / dist) * push;
+      }
+
+      if (ac.sterilized) {
+        sterilizedCount++;
+        continue;
+      }
+
+      // Pressure changes according to valve mode
+      if (ac.valveMode === 'build') {
+        ac.pressure += ac.riseRate * dt;
+      } else {
+        ac.pressure -= ac.riseRate * 1.45 * dt;
+      }
+      ac.pressure = Math.max(0, Math.min(100, ac.pressure));
+
+      // Overpressure steam warning burst
+      if (ac.pressure >= 96 && Math.random() < 0.25) {
+        spawnSteam(ac.x, ac.y, 1, '#ff6b6b');
+      }
+
+      ac.inSafe = ac.pressure >= ac.safeMin && ac.pressure <= ac.safeMax;
+      if (ac.inSafe) {
+        ac.progress = Math.min(100, ac.progress + ac.progressRate * dt);
+        score += 12 * dt;
+        if (Math.random() < 0.14) spawnSteam(ac.x, ac.y - 16, 1, '#22d3a6');
+        if (ac.progress >= 100) {
+          ac.sterilized = true;
+          ac.pulse = 1.4;
+          score += 250;
+          sfx.sterilized();
+          spawnSteam(ac.x, ac.y, 26, '#22d3a6');
+          sterilizedCount++;
+        }
+      } else if (ac.pressure > 88 || ac.pressure < 10) {
+        ac.progress = Math.max(0, ac.progress - 5.5 * dt);
+      }
+    }
+
+    // Check Airlock Exit
+    if (sterilizedCount === autoclaves.length && !exitOpen) {
+      exitOpen = true;
+      sfx.phaseShift();
+    }
+    if (exitOpen) {
+      const ex = bp.exit;
+      if (Math.hypot(player.x - ex.x, player.y - ex.y) <= 44) {
+        score += 500 + Math.round(player.hp * 2);
+        if (sectorIdx + 1 < SECTORS.length) {
+          endGame('sector_clear');
+        } else {
+          endGame('victory');
+        }
+        return;
+      }
+    }
+
+    // Magnetic Pre-Tremors
+    tremorTimer -= dt;
+    if (tremorTimer <= 0) {
+      spawnTremor();
+      tremorTimer = bp.tremorInterval * (0.85 + Math.random() * 0.35);
+    }
+    for (let i = tremors.length - 1; i >= 0; i--) {
+      const t = tremors[i];
+      if (!t.triggered) {
+        t.warn -= dt;
+        if (t.warn <= 0) {
+          t.triggered = true;
+          sfx.tremorHit();
+          shake(0.32, 9);
+          spawnSteam(t.x, t.y, 18, '#b366ff');
+          if (Math.hypot(player.x - t.x, player.y - t.y) <= t.r + player.r * 0.4) {
+            damagePlayer(18);
+          }
+        }
+      } else {
+        t.flash -= dt;
+        if (t.flash <= 0) tremors.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const bp = SECTORS[sectorIdx];
+    const done = autoclaves.filter(a => a.sterilized).length;
+    sectorVal.textContent = `${sectorIdx + 1} / ${SECTORS.length}`;
+    traysVal.textContent = `${done} / ${autoclaves.length}`;
+    hpVal.textContent = Math.round(player ? player.hp : 100);
+    hpBar.style.width = `${player ? Math.max(0, player.hp) : 100}%`;
+    scoreVal.textContent = Math.floor(score);
+    timeVal.textContent = formatTime(elapsedTime);
+
+    const pKey = PHASES[phaseIdx];
+    const meta = PHASE_META[pKey];
+    phaseBadge.className = `phase-badge ${meta.cls}`;
+    phaseLabel.textContent = meta.label;
+    phaseProgress.style.width = `${Math.max(0, (phaseTimer / bp.phaseDuration) * 100)}%`;
+  }
+
+  function formatTime(sec) {
+    const s = Math.floor(sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  // ---- Render ----
+  function render() {
+    ctx.fillStyle = '#060c14';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const { scale, ox, oy } = getTransform();
+    ctx.save();
+    let sx = 0, sy = 0;
+    if (shakeTime > 0) {
+      sx = (Math.random() - 0.5) * shakeMag * 2;
+      sy = (Math.random() - 0.5) * shakeMag * 2;
+    }
+    ctx.translate(ox + sx, oy + sy);
+    ctx.scale(scale, scale);
+
+    drawMineFloor();
+    drawBulkheadWalls();
+    drawExitAirlock();
+    drawTremors();
+    drawBarriers();
+    drawAutoclaves();
+    if (player) drawPlayer();
+    drawParticles();
+    drawAmbientMotes();
+
+    ctx.restore();
+  }
+
+  function drawMineFloor() {
+    // Deep cobalt cavern stone base
+    const grad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 100, WORLD_W / 2, WORLD_H / 2, 760);
+    grad.addColorStop(0, '#0f1c2e');
+    grad.addColorStop(1, '#08101c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Subtle riveted floor grid
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.065)';
+    ctx.lineWidth = 1;
+    for (let x = 40; x < WORLD_W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    }
+    for (let y = 40; y < WORLD_H; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    }
+
+    // Glowing cobalt mineral veins on floor
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(60, 140); ctx.lineTo(190, 210); ctx.lineTo(380, 210);
+    ctx.moveTo(960, 240); ctx.lineTo(1110, 180); ctx.lineTo(1220, 120);
+    ctx.moveTo(140, 580); ctx.lineTo(360, 510); ctx.lineTo(660, 500);
+    ctx.stroke();
+  }
+
+  function drawBulkheadWalls() {
+    const t = 40;
+    ctx.fillStyle = '#142235';
+    ctx.fillRect(0, 0, WORLD_W, t);
+    ctx.fillRect(0, WORLD_H - t, WORLD_W, t);
+    ctx.fillRect(0, 0, t, WORLD_H);
+    ctx.fillRect(WORLD_W - t, 0, t, WORLD_H);
+
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(t, t, WORLD_W - t * 2, WORLD_H - t * 2);
+
+    // Corner rivets
+    ctx.fillStyle = 'rgba(148, 197, 255, 0.35)';
+    for (let x = 80; x < WORLD_W - 60; x += 120) {
+      ctx.beginPath(); ctx.arc(x, 20, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, WORLD_H - 20, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawExitAirlock() {
+    const ex = SECTORS[sectorIdx].exit;
+    ctx.save();
+    ctx.translate(ex.x, ex.y);
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fillStyle = exitOpen ? 'rgba(34, 211, 166, 0.22)' : 'rgba(51, 65, 85, 0.35)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = exitOpen ? '#22d3a6' : '#475569';
+    if (exitOpen) {
+      ctx.shadowColor = '#22d3a6';
+      ctx.shadowBlur = 18;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = exitOpen ? '#99f6e4' : '#94a3b8';
+    ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(exitOpen ? 'AIRLOCK OPEN' : 'LOCKED', 0, 0);
+    ctx.restore();
+  }
+
+  function drawBarriers() {
+    const activePhase = PHASES[phaseIdx];
+    for (const b of barriers) {
+      const meta = PHASE_META[b.color];
+      const active = b.color === activePhase;
+      ctx.save();
+      if (active) {
+        ctx.shadowColor = meta.color;
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = meta.color;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        if (b.w > b.h) ctx.fillRect(b.x + 2, b.y + b.h / 2 - 2, b.w - 4, 4);
+        else ctx.fillRect(b.x + b.w / 2 - 2, b.y + 2, 4, b.h - 4);
+      } else {
+        ctx.strokeStyle = meta.glow;
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawTremors() {
+    for (const t of tremors) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      if (!t.triggered) {
+        const pct = 1 - Math.max(0, t.warn / t.maxWarn);
+        // Outer warning zone
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(179, 102, 255, ${0.08 + pct * 0.16})`;
+        ctx.fill();
+        ctx.strokeStyle = '#b366ff';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Contracting magnetic ring
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(4, t.r * (1 - pct)), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(216, 180, 254, ${0.5 + pct * 0.5})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MAG TREMOR', 0, 4);
+      } else {
+        const a = Math.max(0, t.flash / 0.4);
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r * 1.08, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(192, 132, 252, ${a * 0.55})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawAutoclaves() {
+    for (const ac of autoclaves) {
+      ctx.save();
+      ctx.translate(ac.x, ac.y);
+
+      // Safe zone indicator glow ring
+      if (!ac.sterilized && ac.inSafe) {
+        ctx.beginPath();
+        ctx.arc(0, 0, ac.radius + 9 + Math.sin(elapsedTime * 8) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(34, 211, 166, 0.7)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      // Outer cobalt-alloy chassis
+      ctx.beginPath();
+      ctx.arc(0, 0, ac.radius + ac.pulse * 5, 0, Math.PI * 2);
+      ctx.fillStyle = ac.sterilized ? '#0e2d2c' : '#162740';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = ac.sterilized ? '#22d3a6' : '#3b82f6';
+      ctx.stroke();
+
+      // Sterilization progress arc around rim
+      if (ac.progress > 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, ac.radius + 2, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (ac.progress / 100)));
+        ctx.strokeStyle = ac.sterilized ? '#22d3a6' : '#38bdf8';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      }
+
+      // Sealed tray graphic inside
+      ctx.fillStyle = ac.sterilized ? '#22d3a6' : '#94a3b8';
+      ctx.fillRect(-16, -12, 32, 24);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -12, 32, 24);
+
+      // Valve state indicator badge
+      ctx.font = 'bold 10px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = ac.sterilized ? '#052e2b' : '#0f172a';
+      ctx.fillText(ac.sterilized ? 'CLEAN' : (ac.valveMode === 'vent' ? 'VENT' : 'RISE'), 0, 0);
+
+      // Pressure bar directly above autoclave
+      if (!ac.sterilized) {
+        const bw = 92;
+        const bh = 10;
+        const bx = -bw / 2;
+        const by = -ac.radius - 22;
+
+        ctx.fillStyle = 'rgba(6, 12, 20, 0.9)';
+        ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+
+        // Safe pressure band
+        ctx.fillStyle = 'rgba(34, 211, 166, 0.45)';
+        ctx.fillRect(bx + (ac.safeMin / 100) * bw, by, ((ac.safeMax - ac.safeMin) / 100) * bw, bh);
+
+        // Current pressure needle/marker
+        const px = bx + (ac.pressure / 100) * bw;
+        ctx.fillStyle = ac.inSafe ? '#22d3a6' : (ac.pressure > ac.safeMax ? '#ff4757' : '#ffb020');
+        ctx.fillRect(px - 2.5, by - 3, 5, bh + 6);
+
+        // Prompt when player is close
+        if (player && Math.hypot(player.x - ac.x, player.y - ac.y) <= 115) {
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          ctx.fillText('[E] CYCLE VALVE', 0, ac.radius + 18);
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawPlayer() {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) {
+      ctx.globalAlpha = 0.5;
+    }
+
+    // Suit glow
+    ctx.beginPath();
+    ctx.arc(0, 0, player.r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.fill();
+
+    // Body
+    ctx.beginPath();
+    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563eb';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#93c5fd';
+    ctx.stroke();
+
+    // Helmet visor oriented to facing direction
+    const vx = player.facingX * 7;
+    const vy = player.facingY * 7;
+    ctx.beginPath();
+    ctx.arc(vx, vy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawAmbientMotes() {
+    ctx.fillStyle = '#7dd3fc';
+    for (const m of ambientMotes) {
+      ctx.globalAlpha = m.alpha;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- Main Loop ----
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
