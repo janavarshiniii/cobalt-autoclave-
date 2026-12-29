@@ -219,6 +219,41 @@
         { x: 640, y: 150, r: 20, vx: 135, vy: 0, minX: 430, maxX: 850 }
       ],
       exit: { x: 1185, y: 360 }
+    },
+    {
+      name: 'COBALT CORE FINAL MISSION',
+      phaseDuration: 3.0,
+      tremorsEnabled: true,
+      tremorInterval: 2.1,
+      tremorRadius: 120,
+      timeLimit: 120,
+      fluctuationAmp: 11,
+      playerStart: { x: 96, y: 360 },
+      autoclaves: [
+        { x: 320, y: 175, safeMin: 40, safeMax: 68, riseRate: 14.0, progressRate: 17 },
+        { x: 640, y: 150, safeMin: 42, safeMax: 70, riseRate: 14.5, progressRate: 17 },
+        { x: 960, y: 175, safeMin: 38, safeMax: 66, riseRate: 14.2, progressRate: 17 },
+        { x: 320, y: 545, safeMin: 42, safeMax: 70, riseRate: 14.2, progressRate: 17 },
+        { x: 640, y: 570, safeMin: 40, safeMax: 68, riseRate: 14.6, progressRate: 17 },
+        { x: 960, y: 545, safeMin: 44, safeMax: 72, riseRate: 14.4, progressRate: 17 }
+      ],
+      barriers: [
+        { x: 210, y: 260, w: 18,  h: 200, color: 'red' },
+        { x: 470, y: 100, w: 18,  h: 190, color: 'cyan' },
+        { x: 470, y: 430, w: 18,  h: 190, color: 'amber' },
+        { x: 792, y: 100, w: 18,  h: 190, color: 'amber' },
+        { x: 792, y: 430, w: 18,  h: 190, color: 'red' },
+        { x: 520, y: 295, w: 240, h: 18,  color: 'red' },
+        { x: 520, y: 407, w: 240, h: 18,  color: 'cyan' },
+        { x: 1052, y: 260, w: 18, h: 200, color: 'amber' }
+      ],
+      oreObstacles: [
+        { x: 395, y: 360, r: 20, vx: 0, vy: 140, minY: 110, maxY: 610 },
+        { x: 885, y: 360, r: 20, vx: 0, vy: -140, minY: 110, maxY: 610 },
+        { x: 640, y: 245, r: 19, vx: 145, vy: 0, minX: 280, maxX: 1000 },
+        { x: 640, y: 475, r: 19, vx: -145, vy: 0, minX: 280, maxX: 1000 }
+      ],
+      exit: { x: 1185, y: 360 }
     }
   ];
 
@@ -921,6 +956,30 @@
       ctx.moveTo(1000, 185); ctx.lineTo(640, 360);
       ctx.moveTo(1000, 535); ctx.lineTo(640, 360);
       ctx.stroke();
+    } else if (sectorIdx === 4) {
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.92)';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillText('LEVEL 5: COBALT CORE FINAL MISSION  //  CENTRAL FACILITY  •  6-NODE REACTOR RING', WORLD_W / 2, 74);
+
+      // Reactor ring conduits connecting all 6 autoclaves to the central core
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(320, 175); ctx.lineTo(640, 150); ctx.lineTo(960, 175);
+      ctx.lineTo(960, 545); ctx.lineTo(640, 570); ctx.lineTo(320, 545); ctx.closePath();
+      ctx.stroke();
+
+      // Central glowing Cobalt Core emblem
+      ctx.beginPath();
+      ctx.arc(640, 360, 36 + Math.sin(elapsedTime * 5) * 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#00e5ff';
+      ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 10px Segoe UI, sans-serif';
+      ctx.fillText('CORE', 640, 363);
     }
     ctx.restore();
   }
