@@ -133,27 +133,27 @@
     },
     {
       name: 'MAGNETIC FAULT',
-      phaseDuration: 4.7,
+      phaseDuration: 4.5,
       tremorsEnabled: true,
-      tremorInterval: 3.7,
-      tremorRadius: 108,
-      playerStart: { x: 120, y: 600 },
+      tremorInterval: 3.4,
+      tremorRadius: 112,
+      playerStart: { x: 140, y: 360 },
       autoclaves: [
-        { x: 320, y: 180, safeMin: 42, safeMax: 70, riseRate: 11.5, progressRate: 17 },
-        { x: 640, y: 360, safeMin: 46, safeMax: 74, riseRate: 12.2, progressRate: 17 },
-        { x: 940, y: 180, safeMin: 38, safeMax: 66, riseRate: 11.8, progressRate: 17 },
-        { x: 940, y: 540, safeMin: 44, safeMax: 72, riseRate: 12.5, progressRate: 17 }
+        { x: 420, y: 210, safeMin: 40, safeMax: 70, riseRate: 11.2, progressRate: 18 },
+        { x: 640, y: 500, safeMin: 44, safeMax: 74, riseRate: 11.8, progressRate: 18 },
+        { x: 880, y: 210, safeMin: 38, safeMax: 68, riseRate: 11.5, progressRate: 18 }
       ],
       barriers: [
-        { x: 240, y: 260, w: 220, h: 18, color: 'cyan' },
-        { x: 460, y: 110, w: 18,  h: 220, color: 'red' },
-        { x: 460, y: 410, w: 18,  h: 220, color: 'amber' },
-        { x: 790, y: 110, w: 18,  h: 220, color: 'cyan' },
-        { x: 790, y: 410, w: 18,  h: 220, color: 'red' },
-        { x: 560, y: 230, w: 180, h: 18,  color: 'amber' },
-        { x: 560, y: 470, w: 180, h: 18,  color: 'cyan' }
+        { x: 270, y: 120, w: 18,  h: 200, color: 'red' },
+        { x: 270, y: 400, w: 18,  h: 200, color: 'cyan' },
+        { x: 540, y: 270, w: 200, h: 18,  color: 'amber' },
+        { x: 632, y: 110, w: 18,  h: 160, color: 'red' },
+        { x: 450, y: 410, w: 18,  h: 200, color: 'amber' },
+        { x: 810, y: 410, w: 18,  h: 200, color: 'cyan' },
+        { x: 990, y: 120, w: 18,  h: 210, color: 'red' },
+        { x: 990, y: 410, w: 18,  h: 190, color: 'amber' }
       ],
-      exit: { x: 1185, y: 360 }
+      exit: { x: 1160, y: 360 }
     },
     {
       name: 'DEEP-CRUST CORE',
@@ -646,6 +646,15 @@
             if (Math.hypot(player.x - t.x, player.y - t.y) <= t.r + player.r * 0.4) {
               damagePlayer(18);
             }
+            // Magnetic tremors disrupt nearby autoclave machinery
+            for (const ac of autoclaves) {
+              if (ac.sterilized) continue;
+              if (Math.hypot(ac.x - t.x, ac.y - t.y) <= t.r + ac.radius + 16) {
+                ac.pressure = Math.min(100, Math.max(0, ac.pressure + 16));
+                ac.pulse = 1;
+                spawnSteam(ac.x, ac.y, 10, '#c084fc');
+              }
+            }
           }
         } else {
           t.flash -= dt;
@@ -776,23 +785,38 @@
   }
 
   function drawLevel1Banner() {
-    if (sectorIdx !== 0) return;
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(148, 197, 255, 0.72)';
-    ctx.font = 'bold 12px Segoe UI, sans-serif';
-    ctx.fillText('LEVEL 1  //  TWO-NODE AUTOCLAVE  •  NO BARRIERS OR TREMORS', WORLD_W / 2, 74);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
-    ctx.font = '12px Segoe UI, sans-serif';
-    ctx.fillText('Approach each node and press [E] / [Space] to cycle steam valves inside the green safe pressure band', WORLD_W / 2, WORLD_H - 64);
+    if (sectorIdx === 0) {
+      ctx.fillStyle = 'rgba(148, 197, 255, 0.72)';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillText('LEVEL 1  //  TWO-NODE AUTOCLAVE  •  NO BARRIERS OR TREMORS', WORLD_W / 2, 74);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+      ctx.font = '12px Segoe UI, sans-serif';
+      ctx.fillText('Approach each node and press [E] / [Space] to cycle steam valves inside the green safe pressure band', WORLD_W / 2, WORLD_H - 64);
 
-    // Connecting steam conduit between the two autoclave nodes
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(470, 360);
-    ctx.lineTo(810, 360);
-    ctx.stroke();
+      // Connecting steam conduit between the two autoclave nodes
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(470, 360);
+      ctx.lineTo(810, 360);
+      ctx.stroke();
+    } else if (sectorIdx === 1) {
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.8)';
+      ctx.font = 'bold 12px Segoe UI, sans-serif';
+      ctx.fillText('LEVEL 2  //  THREE-NODE ARRAY  •  RED / AMBER / CYAN BARRIERS  •  MAGNETIC TREMORS', WORLD_W / 2, 74);
+
+      // Interconnecting steam conduits forming a 3-node triangle
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(420, 210);
+      ctx.lineTo(880, 210);
+      ctx.lineTo(640, 500);
+      ctx.closePath();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
