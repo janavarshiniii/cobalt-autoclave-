@@ -411,19 +411,20 @@ h2 {
   text-shadow: 0 0 10px rgba(255, 71, 87, 0.65);
 }
 
-/* Enhanced Animated Title Homepage */
+/* Enhanced Animated Neon Homepage */
 .title-hero {
   overflow: hidden;
+  background: radial-gradient(circle at center, #1b0a3d 0%, #090318 65%, #03010a 100%) !important;
 }
 
 .hero-aura {
   position: absolute;
-  width: 680px;
-  height: 680px;
+  width: 720px;
+  height: 720px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.22), rgba(37, 99, 235, 0.08) 45%, transparent 70%);
-  filter: blur(24px);
-  animation: auraFloat 8s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(255, 0, 160, 0.32), rgba(0, 240, 255, 0.22) 45%, transparent 70%);
+  filter: blur(28px);
+  animation: auraFloat 7s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -431,13 +432,13 @@ h2 {
   position: absolute;
   inset: -40px;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(0, 240, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 0, 160, 0.14) 1px, transparent 1px);
   background-size: 56px 56px;
   transform: perspective(600px) rotateX(28deg);
-  animation: gridDrift 16s linear infinite;
+  animation: gridDrift 14s linear infinite;
   pointer-events: none;
-  opacity: 0.65;
+  opacity: 0.78;
 }
 
 .hero-panel {
@@ -478,11 +479,12 @@ h2 {
 
 .hero-title {
   font-size: 44px;
-  background: linear-gradient(120deg, #ffffff 10%, #7dd3fc 50%, #ffffff 90%);
-  background-size: 200% auto;
+  background: linear-gradient(120deg, #00f0ff 0%, #ff00a0 45%, #ffe600 75%, #00f0ff 100%);
+  background-size: 240% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: titleShimmer 6s linear infinite;
+  filter: drop-shadow(0 0 22px rgba(0, 240, 255, 0.55)) drop-shadow(0 0 40px rgba(255, 0, 160, 0.45));
+  animation: titleShimmer 4.5s linear infinite;
 }
 
 .legend-item {
