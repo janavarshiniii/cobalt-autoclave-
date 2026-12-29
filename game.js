@@ -576,8 +576,7 @@
   }
 
   function shake(dur, mag) {
-    shakeTime = Math.max(shakeTime, dur);
-    shakeMag = Math.max(shakeMag, mag);
+    // Screen shake disabled for steady, comfortable visibility
   }
 
   function damagePlayer(amount) {
