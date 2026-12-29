@@ -228,14 +228,15 @@
       tremorRadius: 120,
       timeLimit: 120,
       fluctuationAmp: 11,
+      requireSequence: true,
       playerStart: { x: 96, y: 360 },
       autoclaves: [
-        { x: 320, y: 175, safeMin: 40, safeMax: 68, riseRate: 14.0, progressRate: 17 },
-        { x: 640, y: 150, safeMin: 42, safeMax: 70, riseRate: 14.5, progressRate: 17 },
-        { x: 960, y: 175, safeMin: 38, safeMax: 66, riseRate: 14.2, progressRate: 17 },
-        { x: 320, y: 545, safeMin: 42, safeMax: 70, riseRate: 14.2, progressRate: 17 },
-        { x: 640, y: 570, safeMin: 40, safeMax: 68, riseRate: 14.6, progressRate: 17 },
-        { x: 960, y: 545, safeMin: 44, safeMax: 72, riseRate: 14.4, progressRate: 17 }
+        { x: 320, y: 195, safeMin: 40, safeMax: 68, riseRate: 13.8, progressRate: 18, seq: 1 },
+        { x: 960, y: 195, safeMin: 38, safeMax: 66, riseRate: 14.0, progressRate: 18, seq: 2 },
+        { x: 960, y: 525, safeMin: 42, safeMax: 70, riseRate: 14.2, progressRate: 18, seq: 3 },
+        { x: 320, y: 525, safeMin: 40, safeMax: 68, riseRate: 14.0, progressRate: 18, seq: 4 },
+        { x: 640, y: 145, safeMin: 42, safeMax: 70, riseRate: 14.4, progressRate: 18, seq: 5 },
+        { x: 640, y: 360, safeMin: 44, safeMax: 72, riseRate: 14.8, progressRate: 16, seq: 6, isMaster: true }
       ],
       barriers: [
         { x: 210, y: 260, w: 18,  h: 200, color: 'red' },
@@ -279,6 +280,7 @@
   let ambientMotes = [];
   let ventCooldown = 0;
   let sectorTimeLeft = 0;
+  let nextSeq = 1;
 
   const keys = new Set();
 
@@ -407,7 +409,7 @@
       id: i + 1,
       x: a.x,
       y: a.y,
-      radius: 46,
+      radius: a.isMaster ? 60 : 46,
       pressure: 26 + Math.random() * 22,
       safeMin: a.safeMin,
       safeMax: a.safeMax,
@@ -417,9 +419,13 @@
       valveMode: 'build', // 'build' | 'vent'
       sterilized: false,
       inSafe: false,
-      pulse: 0
+      pulse: 0,
+      seq: a.seq || null,
+      isMaster: !!a.isMaster,
+      activated: !bp.requireSequence
     }));
 
+    nextSeq = 1;
     barriers = bp.barriers.map((b) => ({ ...b }));
     oreObstacles = (bp.oreObstacles || []).map((o) => ({ ...o }));
     sectorTimeLeft = bp.timeLimit || 0;
@@ -451,6 +457,19 @@
 
   function cycleValve(ac) {
     if (ac.sterilized) return;
+    if (SECTORS[sectorIdx].requireSequence && !ac.activated) {
+      if (ac.seq === nextSeq) {
+        ac.activated = true;
+        nextSeq++;
+        ac.pulse = 1.4;
+        sfx.phaseShift();
+        spawnSteam(ac.x, ac.y, 18, '#00e5ff');
+      } else {
+        sfx.hurt();
+        shake(0.12, 3);
+        return;
+      }
+    }
     ac.valveMode = ac.valveMode === 'build' ? 'vent' : 'build';
     ac.pulse = 1;
     // Small tactile pressure nudge toward safe control
@@ -959,27 +978,18 @@
     } else if (sectorIdx === 4) {
       ctx.fillStyle = 'rgba(0, 229, 255, 0.92)';
       ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillText('LEVEL 5: COBALT CORE FINAL MISSION  //  CENTRAL FACILITY  •  6-NODE REACTOR RING', WORLD_W / 2, 74);
+      ctx.fillText('LEVEL 5: COBALT CORE FINAL MISSION  //  ACTIVATE VALVES IN SEQUENCE #1 → #5 → MASTER', WORLD_W / 2, 74);
 
-      // Reactor ring conduits connecting all 6 autoclaves to the central core
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
+      // Conduits connecting all 5 satellite nodes to the Central Cobalt Master Autoclave
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
       ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.moveTo(320, 175); ctx.lineTo(640, 150); ctx.lineTo(960, 175);
-      ctx.lineTo(960, 545); ctx.lineTo(640, 570); ctx.lineTo(320, 545); ctx.closePath();
+      const hubs = [[320, 195], [960, 195], [960, 525], [320, 525], [640, 145]];
+      for (const [hx, hy] of hubs) {
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(640, 360);
+      }
       ctx.stroke();
-
-      // Central glowing Cobalt Core emblem
-      ctx.beginPath();
-      ctx.arc(640, 360, 36 + Math.sin(elapsedTime * 5) * 4, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#00e5ff';
-      ctx.stroke();
-      ctx.fillStyle = '#e0f2fe';
-      ctx.font = 'bold 10px Segoe UI, sans-serif';
-      ctx.fillText('CORE', 640, 363);
     }
     ctx.restore();
   }
@@ -1114,10 +1124,10 @@
       // Outer cobalt-alloy chassis
       ctx.beginPath();
       ctx.arc(0, 0, ac.radius + ac.pulse * 5, 0, Math.PI * 2);
-      ctx.fillStyle = ac.sterilized ? '#0e2d2c' : '#162740';
+      ctx.fillStyle = ac.sterilized ? '#0e2d2c' : (ac.isMaster ? '#0b223f' : '#162740');
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = ac.sterilized ? '#22d3a6' : '#3b82f6';
+      ctx.lineWidth = ac.isMaster ? 5 : 4;
+      ctx.strokeStyle = ac.sterilized ? '#22d3a6' : (ac.isMaster ? '#00e5ff' : (ac.activated ? '#3b82f6' : '#64748b'));
       ctx.stroke();
 
       // Sterilization progress arc around rim
@@ -1163,10 +1173,19 @@
         ctx.fillRect(px - 2.5, by - 3, 5, bh + 6);
 
         // Prompt when player is close
-        if (player && Math.hypot(player.x - ac.x, player.y - ac.y) <= 115) {
-          ctx.fillStyle = '#e0f2fe';
+        if (player && Math.hypot(player.x - ac.x, player.y - ac.y) <= ac.radius + 70) {
+          ctx.fillStyle = ac.activated ? '#e0f2fe' : (ac.seq === nextSeq ? '#00e5ff' : '#fca5a5');
           ctx.font = 'bold 11px Segoe UI, sans-serif';
-          ctx.fillText('[E] CYCLE VALVE', 0, ac.radius + 18);
+          const txt = ac.activated
+            ? '[E] CYCLE VALVE'
+            : (ac.seq === nextSeq ? `[E] ACTIVATE #${ac.seq}` : `LOCKED (NEED #${nextSeq})`);
+          ctx.fillText(txt, 0, ac.radius + 18);
+        }
+        // Sequence badge for Level 5
+        if (ac.seq !== null && !ac.sterilized) {
+          ctx.fillStyle = ac.activated ? '#22d3a6' : (ac.seq === nextSeq ? '#00e5ff' : '#94a3b8');
+          ctx.font = 'bold 12px Segoe UI, sans-serif';
+          ctx.fillText(ac.isMaster ? 'MASTER' : `#${ac.seq}`, 0, -ac.radius - 32);
         }
       }
 
