@@ -316,7 +316,8 @@
     if (!keys.has(code)) {
       keys.add(code);
       if (state === 'playing') {
-        if (code === 'KeyE' || code === 'Space') tryCycleNearestValve();
+        if (code === 'Space') triggerJump();
+        if (code === 'KeyE') tryCycleNearestValve();
         if (code === 'KeyQ') tryVentBurst();
       }
     }
@@ -453,7 +454,10 @@
       maxHp: 100,
       invuln: 0,
       facingX: 1,
-      facingY: 0
+      facingY: 0,
+      z: 0,
+      vz: 0,
+      jumping: false
     };
 
     autoclaves = bp.autoclaves.map((a, i) => ({
@@ -494,6 +498,14 @@
   }
 
   // ---- Mechanics ----
+  function triggerJump() {
+    if (!player || player.jumping) return;
+    player.jumping = true;
+    player.vz = 340;
+    sfx.tone(240, 0.12, 'triangle', 0.06, 480);
+    spawnSteam(player.x, player.y + 8, 5, '#d6b892');
+  }
+
   function tryCycleNearestValve() {
     let best = null;
     let bestDist = 115;
@@ -710,6 +722,19 @@
       player.y += iy * player.speed * dt;
       player.facingX = ix;
       player.facingY = iy;
+    }
+
+    // Jump arc physics & landing on valve blocks
+    if (player.jumping) {
+      player.vz -= 980 * dt;
+      player.z += player.vz * dt;
+      if (player.z <= 0) {
+        player.z = 0;
+        player.vz = 0;
+        player.jumping = false;
+        spawnSteam(player.x, player.y + 10, 7, '#d6b892');
+        tryCycleNearestValve();
+      }
     }
 
     // World bounds (inside bulkhead walls)
@@ -1365,6 +1390,16 @@
   function drawPlayer() {
     ctx.save();
     ctx.translate(player.x, player.y);
+
+    // Ground shadow scales down while jumping
+    const shadowScale = Math.max(0.45, 1 - (player.z || 0) / 140);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, 12, 16 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Elevate engineer vertically when jumping
+    ctx.translate(0, -(player.z || 0));
 
     if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) {
       ctx.globalAlpha = 0.5;
