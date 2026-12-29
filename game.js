@@ -264,7 +264,7 @@
 
   function tryJump() {
     if (player && player.onGround) {
-      player.vy = -590;
+      player.vy = -730;
       player.onGround = false;
       sfx.jump();
       burst(player.x + player.w / 2, player.y + player.h, 6, '#d6b892');
